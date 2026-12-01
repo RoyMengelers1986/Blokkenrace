@@ -50,12 +50,18 @@ button{font:inherit;color:inherit;cursor:pointer}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .muted{color:var(--muted)}
 
-.top{background:var(--panel);border-bottom:1px solid var(--line)}
-.top .wrap{padding-block:28px 22px;display:flex;flex-direction:column;gap:12px}
+.top{background:var(--panel)}
+.top .wrap{padding-block:28px 10px;display:flex;flex-direction:column;gap:12px}
 .lead{font-size:1.15rem}
-.toc{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
-.toc a{padding:6px 14px;border:1px solid var(--line);border-radius:999px;background:var(--panel2);color:var(--ink);text-decoration:none;font-weight:600}
-main.wrap{padding-block:8px 64px;display:flex;flex-direction:column;gap:56px}
+.tabbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--panel);border-bottom:1px solid var(--line)}
+.tabbar .wrap{padding-block:10px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--panel)}
+.toc{display:flex;flex-wrap:wrap;gap:8px}
+.toc a{padding:8px 16px;border:1px solid var(--line);border-radius:999px;background:var(--panel2);color:var(--ink);text-decoration:none;font-weight:600}
+.toc a[aria-current="page"]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+a.btn{text-decoration:none;display:inline-block}
+.next{margin-top:8px;padding-top:18px;border-top:1px solid var(--line)}
+main.wrap{padding-block:8px 64px}
 section{display:flex;flex-direction:column;gap:18px;padding-top:28px}
 .kicker{font-family:var(--f-display);font-weight:700;font-size:1rem;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
 
@@ -146,15 +152,19 @@ dl.gloss dd{margin:0;color:var(--muted)}
 <header class="top">
   <div class="wrap">
     <h1>Achter de Blokken<span>race</span></h1>
-    <p class="lead">Je bouwt een reeks, drukt op Uitvoeren en je voertuig rijdt, ook op het grote scherm. Wat gebeurt er in die ene seconde? Deze pagina laat het in drie delen zien.</p>
-    <nav class="toc" aria-label="Onderdelen">
-      <a href="./#scherm">Terug naar de race</a>
-      <a href="#programma">Het programma</a>
-      <a href="#netwerk">Het netwerk</a>
-      <a href="#rollen">Jouw richting</a>
-    </nav>
+    <p class="lead">Je bouwt een reeks, drukt op Uitvoeren en je voertuig rijdt, ook op het grote scherm. Wat gebeurt er in die ene seconde? Kies een van de drie delen.</p>
   </div>
 </header>
+<div class="tabbar">
+  <div class="wrap">
+    <nav class="toc" aria-label="Onderdelen">
+      <a href="./#scherm">Terug naar de race</a>
+      <a href="#programma" data-tab="programma">1 · Het programma</a>
+      <a href="#netwerk" data-tab="netwerk">2 · Het netwerk</a>
+      <a href="#rollen" data-tab="rollen">3 · Jouw richting</a>
+    </nav>
+  </div>
+</div>
 
 <main class="wrap">
 
@@ -184,6 +194,7 @@ dl.gloss dd{margin:0;color:var(--muted)}
       <div class="panel idea"><strong><span class="dot" style="background:var(--loop)"></span>Herhaling</strong><p>Hetzelfde stukje meerdere keren. In het stroomschema zie je een pijl die terugloopt: de lus. Zo wordt een lange route een kort programma.</p></div>
       <div class="panel idea"><strong><span class="dot" style="background:var(--logic)"></span>Keuze</strong><p>De computer stelt een vraag waarop het antwoord ja of nee is, en kiest daarna een van twee paden. In het stroomschema is dat een ruit.</p></div>
     </div>
+    <div class="row next"><a class="btn primary" href="#netwerk" data-tab="netwerk">Verder naar deel 2: het netwerk</a></div>
   </section>
 
   <section id="netwerk">
@@ -222,6 +233,7 @@ dl.gloss dd{margin:0;color:var(--muted)}
         <div><dt>Poort</dt><dd>Het nummer van de deur waarachter een programma op de server luistert. Webpagina's gebruiken meestal 80 of 443.</dd></div>
       </dl>
     </div>
+    <div class="row next"><a class="btn" href="#programma" data-tab="programma">Terug naar deel 1</a><a class="btn primary" href="#rollen" data-tab="rollen">Verder naar deel 3: jouw richting</a></div>
   </section>
 
   <section id="rollen">
@@ -235,6 +247,7 @@ dl.gloss dd{margin:0;color:var(--muted)}
       <div class="d"><strong>Alles met data</strong>De reeksen, fouten en tijden die bij de server langskomen.<span class="layer l4">Data Engineering</span></div>
     </div>
     <div class="roles" id="roles"></div>
+    <div class="row next"><a class="btn" href="#netwerk" data-tab="netwerk">Terug naar deel 2</a><a class="btn" href="#programma" data-tab="programma">Opnieuw vanaf deel 1</a></div>
   </section>
 </main>
 
@@ -541,6 +554,24 @@ function initRoles(){
   });
 }
 initProgram();initNet();initRoles();
+
+/* =================== Tabbladen: één deel tegelijk =================== */
+const TABS=['programma','netwerk','rollen'];
+function showTab(name,scroll){
+  const t=TABS.indexOf(name)>=0?name:'programma';
+  TABS.forEach(function(id){$(id).hidden=id!==t;});
+  document.querySelectorAll('.toc a[data-tab]').forEach(function(a){if(a.dataset.tab===t)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
+  if(t!=='programma')stopPlay();
+  if(t!=='netwerk'){animToken++;const l=$('pkts');if(l)l.textContent='';}
+  if(scroll)window.scrollTo(0,0);
+}
+document.querySelectorAll('a[data-tab]').forEach(function(a){a.addEventListener('click',function(ev){
+  ev.preventDefault();showTab(a.dataset.tab,true);
+  try{if(location.hash!=='#'+a.dataset.tab)location.hash=a.dataset.tab;}catch(e){}
+  setTimeout(function(){window.scrollTo(0,0);},0);
+});});
+window.addEventListener('hashchange',function(){showTab(location.hash.replace('#',''),true);setTimeout(function(){window.scrollTo(0,0);},0);});
+showTab(location.hash.replace('#',''),false);
 })();
 </script>
 </body>
