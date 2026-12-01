@@ -1,0 +1,11 @@
+# Blauwdruk voor Render (gratis webservice). Zie LEESMIJ.md, onderdeel "Online hosten".
+services:
+  - type: web
+    name: blokkenrace
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: python server.py
+    envVars:
+      - key: BLOKKENRACE_PIN
+        sync: false

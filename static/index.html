@@ -1,0 +1,1047 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Blokkenrace</title>
+<link rel="icon" href="data:,">
+<style>
+html{-webkit-text-size-adjust:100%}
+body{margin:0}
+img{max-width:100%}
+[hidden]{display:none!important}
+input[type=password]{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-width:0;width:100%;max-width:200px}
+/* Layout: pitmuur. Links de baan met de tijdwaarneming, rechts de werkplaats waar de reeks wordt gebouwd; op een telefoon staan ze onder elkaar. */
+:root{
+  --bg:#ECEFF2;--panel:#FFFFFF;--panel2:#F4F6F8;--ink:#16202A;--muted:#566472;--line:#CCD4DB;
+  --accent:#D4283C;--accent-ink:#FFFFFF;
+  --move:#2B66D4;--move-ink:#FFFFFF;--loop:#F0A62B;--loop-ink:#221500;--logic:#17805F;--logic-ink:#FFFFFF;
+  --grass:#74AC6C;--grass2:#6BA363;--asphalt:#3D444D;--kerb:#D4283C;
+  --code-bg:#16202A;--code-fg:#E4EBF1;--code-dim:#8FA0B0;--code-run:#34485C;
+  --f-display:"Barlow Condensed","Arial Narrow",sans-serif;
+  --f-body:"Barlow","Segoe UI",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#11171D;--panel:#1A222A;--panel2:#212B34;--ink:#E7ECF0;--muted:#9BA8B4;--line:#33404B;
+    --accent:#F0485A;--accent-ink:#1A0508;
+    --grass:#3B6A40;--grass2:#35623A;--asphalt:#4A525B;--kerb:#E0354A;
+    --code-bg:#0B1015;--code-fg:#E4EBF1;--code-dim:#8194A6;--code-run:#2B3D4F;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#11171D;--panel:#1A222A;--panel2:#212B34;--ink:#E7ECF0;--muted:#9BA8B4;--line:#33404B;
+  --accent:#F0485A;--accent-ink:#1A0508;
+  --grass:#3B6A40;--grass2:#35623A;--asphalt:#4A525B;--kerb:#E0354A;
+  --code-bg:#0B1015;--code-fg:#E4EBF1;--code-dim:#8194A6;--code-run:#2B3D4F;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.45}
+.wrap{max-width:1240px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--f-display);font-weight:700;margin:0;text-wrap:balance;letter-spacing:.01em}
+h1{font-size:1.9rem;line-height:1;text-transform:uppercase}
+h1 span{color:var(--accent)}
+h2{font-size:1.5rem;line-height:1.1}
+h3{font-size:1.15rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+p{margin:0}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.muted{color:var(--muted)}
+
+.top{border-bottom:1px solid var(--line);background:var(--panel)}
+.top .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding-block:12px}
+.tabs{display:flex;gap:4px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:3px}
+.tabs a{padding:6px 14px;border-radius:7px;text-decoration:none;color:var(--muted);font-weight:600}
+.tabs a[aria-current="page"]{background:var(--ink);color:var(--panel)}
+.chip{margin-left:auto;font-size:.85rem;font-weight:600;padding:4px 10px;border-radius:999px;border:1px solid var(--line);color:var(--muted);display:inline-flex;align-items:center;gap:6px}
+.chip::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.chip.live{color:var(--ink)}
+.chip.live::before{background:var(--logic)}
+
+main.wrap{padding-block:20px 48px}
+.ride{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:24px;align-items:start}
+.col{display:flex;flex-direction:column;gap:14px;min-width:0}
+.trackhead{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px}
+.trackhead p{color:var(--muted)}
+canvas.track{display:block;width:100%;max-width:100%;border-radius:10px;background:var(--grass)}
+.stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border:1px solid var(--line);border-radius:10px;background:var(--panel);overflow:hidden}
+.stats div{padding:8px 10px;border-right:1px solid var(--line);min-width:0}
+.stats div:last-child{border-right:0}
+.stats dt{font-size:.72rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stats dd{margin:0;font-family:var(--f-display);font-weight:700;font-size:1.5rem;line-height:1.1;font-variant-numeric:tabular-nums}
+dl{margin:0}
+.msg{background:var(--panel);border:1px solid var(--line);border-left:5px solid var(--accent);border-radius:8px;padding:10px 12px;min-height:2.9em}
+
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+label.lbl{font-size:.8rem;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);display:block;margin-bottom:4px}
+input[type=text],select{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-width:0}
+input[type=text]{width:100%;max-width:260px}
+.vehs{display:flex;flex-wrap:wrap;gap:6px}
+.veh{display:flex;flex-direction:column;align-items:center;gap:2px;padding:5px 6px;background:var(--panel2);border:2px solid var(--line);border-radius:8px;font-size:.78rem;font-weight:600;min-width:58px}
+.veh canvas{width:40px;height:40px;display:block}
+.veh[aria-pressed="true"],.sw[aria-pressed="true"]{border-color:var(--ink)}
+.sw{width:30px;height:30px;border-radius:50%;border:3px solid var(--panel);box-shadow:0 0 0 1px var(--line)}
+.sw[aria-pressed="true"]{box-shadow:0 0 0 2px var(--ink)}
+.btn{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 14px;font-weight:600}
+.btn.go{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-family:var(--f-display);font-size:1.2rem;letter-spacing:.05em;text-transform:uppercase;padding:8px 22px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.me{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.me canvas{width:40px;height:40px}
+.me strong{font-size:1.05rem}
+
+.palette{display:flex;flex-wrap:wrap;gap:6px}
+.pal{border:0;border-radius:8px;padding:8px 12px;font-weight:600}
+.cat-move{background:var(--move);color:var(--move-ink)}
+.cat-loop{background:var(--loop);color:var(--loop-ink)}
+.cat-logic{background:var(--logic);color:var(--logic-ink)}
+.ws{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:150px}
+.slot{display:block;width:100%;height:12px;border:0;background:transparent;border-radius:6px;padding:0;position:relative}
+.slot:hover::after{content:"";position:absolute;left:0;right:0;top:5px;height:2px;background:var(--muted)}
+.slot.on{height:auto;margin:3px 0;padding:5px 10px;border:2px dashed var(--accent);color:var(--accent);font-size:.82rem;font-weight:600;text-align:left;background:var(--panel)}
+.slot.on:hover::after{display:none}
+.block{border-radius:8px;position:relative;width:fit-content;max-width:100%;min-width:150px}
+.block::after{content:"";position:absolute;left:16px;bottom:-5px;width:22px;height:5px;border-radius:0 0 5px 5px;background:inherit;z-index:1}
+.block.run{outline:3px solid var(--ink);outline-offset:1px}
+.bhead{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 8px 6px 12px;font-weight:600}
+.bhead select{background:rgba(255,255,255,.92);color:#16202A;border:0;padding:4px 6px;border-radius:6px;font-weight:600;max-width:100%}
+.step{display:inline-flex;align-items:center;background:rgba(255,255,255,.92);color:#16202A;border-radius:6px;overflow:hidden}
+.step button{border:0;background:transparent;color:#16202A;width:28px;height:28px;font-weight:700;font-size:1rem}
+.step span{min-width:1.4em;text-align:center;font-variant-numeric:tabular-nums;font-weight:700}
+.del{margin-left:auto;border:0;background:rgba(0,0,0,.18);color:inherit;border-radius:6px;width:28px;height:28px;font-weight:700}
+.bbody{background:var(--panel2);margin:0 0 0 12px;padding:2px 6px 6px 8px;border-radius:8px 0 0 8px;min-width:170px}
+.block > .bbody:last-child{margin-bottom:10px}
+.block:has(> .bbody){padding-bottom:1px}
+.empty{color:var(--muted);font-size:.9rem;padding:4px 2px}
+.code{background:var(--code-bg);color:var(--code-fg);font-family:var(--f-mono);font-size:.85rem;border-radius:10px;padding:12px 14px;overflow-x:auto;white-space:pre;line-height:1.6}
+.code .ln{padding:0 6px;border-radius:4px;width:fit-content;min-width:100%}
+.code .ln.run{background:var(--code-run)}
+.code .dim{color:var(--code-dim)}
+
+.screenhead{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px;margin-bottom:14px}
+.screenhead h2{font-size:2.2rem;text-transform:uppercase}
+.clock{margin-left:auto;font-family:var(--f-display);font-weight:700;font-size:2.4rem;line-height:1;font-variant-numeric:tabular-nums}
+.teacher{margin-bottom:14px;flex-direction:row;flex-wrap:wrap;align-items:end}
+.screen{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:24px;align-items:start}
+.gridlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px}
+.rider{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;font-weight:600;min-width:0;overflow-wrap:anywhere}
+.rider canvas{width:56px;height:56px}
+.joinqr{flex-direction:row;flex-wrap:wrap;align-items:center;gap:18px}
+#qr{background:#FFFFFF;padding:10px;border-radius:8px;line-height:0}
+#qr img,#qr canvas{display:block;max-width:100%;height:auto}
+.qrtext{display:flex;flex-direction:column;gap:8px;flex:1 1 220px;min-width:0}
+.url{font-family:var(--f-mono);font-size:.9rem;overflow-wrap:anywhere;user-select:all}
+.lobbynote{background:var(--panel);border:1px dashed var(--line);border-radius:10px;padding:18px;color:var(--muted)}
+.tablewrap{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:8px 7px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+tr:last-child td{border-bottom:0}
+th{font-size:.72rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:600}
+td.num,th.num{text-align:right}
+td.rank{font-family:var(--f-display);font-weight:700;font-size:1.3rem}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px;vertical-align:-1px}
+.bar{display:block;width:56px;height:8px;border-radius:4px;background:var(--panel2);border:1px solid var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--logic)}
+tr.fin td.rank{color:var(--accent)}
+tr.self td{background:var(--panel2)}
+@media (max-width:860px){
+  .ride,.screen{grid-template-columns:minmax(0,1fr)}
+  .stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .stats div{border-bottom:1px solid var(--line)}
+  .chip{margin-left:0}
+  .clock{font-size:1.8rem}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <h1>Blokken<span>race</span></h1>
+    <nav class="tabs" aria-label="Weergave">
+      <a href="#rijden" id="tabR" aria-current="page">Rijden</a>
+      <a href="#scherm" id="tabS">Groot scherm</a>
+    </nav>
+    <span class="chip" id="chip">Verbinden</span>
+  </div>
+</header>
+
+<main class="wrap">
+  <section id="view-rijden">
+    <div class="ride">
+      <div class="col">
+        <div class="trackhead">
+          <h2 id="rTrack">Oefenbaan</h2>
+          <p id="rHint"></p>
+        </div>
+        <div class="row" id="practicePick" hidden>
+          <label for="pTrack" class="muted">Oefen op</label>
+          <select id="pTrack"></select>
+        </div>
+        <canvas class="track" id="rCanvas" role="img" aria-label="De baan met jouw voertuig"></canvas>
+        <dl class="stats">
+          <div><dt>Reeks</dt><dd id="stRun">1</dd></div>
+          <div><dt>Blokken</dt><dd id="stBlocks">0</dd></div>
+          <div><dt>Botsingen</dt><dd id="stCrash">0</dd></div>
+          <div><dt>Tijd</dt><dd id="stTime">0:00</dd></div>
+          <div><dt>Positie</dt><dd id="stPos">-</dd></div>
+        </dl>
+        <p class="msg" id="rMsg" role="status" aria-live="polite">Voorbeeldreeks: druk op Uitvoeren en kijk wat je voertuig doet.</p>
+      </div>
+
+      <div class="col">
+        <div class="panel" id="joinPanel">
+          <div>
+            <label class="lbl" for="inName">Naam van je voertuig</label>
+            <input type="text" id="inName" maxlength="16" placeholder="Bijvoorbeeld Bliksem" autocomplete="off">
+          </div>
+          <div>
+            <span class="lbl">Voertuig</span>
+            <div class="vehs" id="vehs"></div>
+          </div>
+          <div>
+            <span class="lbl">Kleur</span>
+            <div class="row" id="cols"></div>
+          </div>
+          <div class="row">
+            <button class="btn go" id="btnJoin" type="button">Doe mee</button>
+            <span class="muted" id="joinNote"></span>
+          </div>
+        </div>
+        <div class="panel me" id="mePanel" hidden>
+          <canvas id="meCv"></canvas>
+          <div><span class="muted">Je rijdt als</span><br><strong id="meName"></strong></div>
+          <button class="btn" id="btnEdit" type="button" style="margin-left:auto">Wijzig</button>
+        </div>
+
+        <div>
+          <h3>Blokken</h3>
+          <div class="palette" id="palette" style="margin-top:8px"></div>
+        </div>
+        <div>
+          <h3>Jouw reeks</h3>
+          <div class="ws" id="ws" style="margin-top:8px"></div>
+        </div>
+        <div class="row">
+          <button class="btn go" id="btnRun" type="button">Uitvoeren</button>
+          <button class="btn" id="btnClear" type="button">Reeks wissen</button>
+          <button class="btn" id="btnPrev" type="button" disabled>Vorige reeks terughalen</button>
+          <button class="btn" id="btnHome" type="button">Terug naar start</button>
+        </div>
+        <div>
+          <h3>Dezelfde reeks in Python</h3>
+          <div class="code" id="py" style="margin-top:8px" aria-label="Jouw reeks als Python-code"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="view-scherm" hidden>
+    <div class="screenhead">
+      <h2 id="sTitle">Startopstelling</h2>
+      <span class="muted" id="sSub"></span>
+      <div class="clock" id="sClock">0:00</div>
+    </div>
+    <div class="panel teacher" id="teacher" hidden>
+      <div>
+        <label class="lbl" for="tTrack">Baan voor de race</label>
+        <select id="tTrack"></select>
+      </div>
+      <button class="btn go" id="tStart" type="button">Start de race</button>
+      <button class="btn" id="tStop" type="button">Stop en terug naar de startopstelling</button>
+      <button class="btn" id="tClear" type="button">Verwijder alle rijders</button>
+    </div>
+    <form class="panel teacher" id="pinBox" hidden>
+      <div>
+        <label class="lbl" for="pinIn">Docentcode</label>
+        <input type="password" id="pinIn" inputmode="numeric" autocomplete="off" maxlength="12">
+      </div>
+      <button class="btn" type="submit">Ontgrendel de docentknoppen</button>
+      <span class="muted" id="pinNote"></span>
+    </form>
+    <div class="screen">
+      <div class="col">
+        <canvas class="track" id="sCanvas" role="img" aria-label="De baan met alle voertuigen"></canvas>
+        <div class="panel joinqr" id="qrBox" hidden>
+          <div id="qr"></div>
+          <div class="qrtext">
+            <h2>Doe mee</h2>
+            <p>Verbind met het wifi-netwerk van de race. Scan daarna de code of typ het adres over, kies een naam en voertuig en klik op Doe mee.</p>
+            <p class="url" id="qrUrl"></p>
+          </div>
+        </div>
+        <div class="gridlist" id="grid" hidden></div>
+        <p class="lobbynote" id="sNote" hidden></p>
+      </div>
+      <div class="col">
+        <h3>Stand</h3>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>#</th><th>Rijder</th><th>Voortgang</th><th class="num">Reeksen</th><th class="num">Fouten</th><th class="num">Tijd</th></tr></thead>
+            <tbody id="board"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script src="qrcode.min.js"></script>
+<script>
+(function(){
+'use strict';
+let JOIN_URL=location.origin+'/';
+let offset=0,ws=null,wsOpen=false,pin='';
+const serverPlayers={};
+function snow(){return Date.now()+offset;}
+function send(o){if(ws&&wsOpen){try{ws.send(JSON.stringify(o));return true;}catch(e){}}return false;}
+const TAB=Math.random().toString(36).slice(2,10);
+/*CORE*/
+const DX=[0,1,0,-1],DY=[-1,0,1,0];
+const CONDS=['ahead','left','right','fin','green'];
+const RED=7,GREEN=6;
+const TRACK_DEFS=[
+  {name:'Oefenbaan',w:8,h:5,s:[1,1,1],path:'F3 R F2 L F2',hint:'Rechtdoor, een bocht naar rechts en een bocht naar links.'},
+  {name:'Bochtenbaan',w:14,h:9,s:[1,1,1],path:'F5 R F3 L F4 R F3 L F2',hint:'Tel de vakjes. Dit lukt met een gewone reeks.'},
+  {name:'De Trap',w:15,h:8,s:[1,1,1],path:'F2 R F1 L F2 R F1 L F2 R F1 L F2 R F1 L F2 R F1 L F2',hint:'Zie je het patroon? Met herhaal ben je sneller klaar.'},
+  {name:'Het Doolhof',w:15,h:9,s:[1,7,1],path:'F4 L F3 R F3 L F3 R F5 R F6',extra:[[8,4,1,2],[5,4,0,2]],hint:'Let op de doodlopende stukken. Probeer als en zolang.'},
+  {name:'Stoplichtbaan',w:15,h:6,s:[1,1,1],path:'F5 R F3 L F7',lights:[[4,1,0],[6,3,5],[10,4,10]],hint:'Rijd niet door rood. Gebruik: als het licht groen is vooruit, anders wacht.'}
+];
+function buildTrack(def){
+  const g=[];for(let y=0;y<def.h;y++)g.push(new Array(def.w).fill(0));
+  let x=def.s[0],y=def.s[1],d=def.s[2];g[y][x]=1;
+  for(const tok of def.path.split(' ')){
+    if(tok==='R')d=(d+1)%4;else if(tok==='L')d=(d+3)%4;
+    else{const n=+tok.slice(1);for(let i=0;i<n;i++){x+=DX[d];y+=DY[d];g[y][x]=1;}}
+  }
+  const fx=x,fy=y;
+  for(const e of (def.extra||[])){let ex=e[0],ey=e[1];for(let i=0;i<e[3];i++){ex+=DX[e[2]];ey+=DY[e[2]];g[ey][ex]=1;}}
+  const dist=[];for(let yy=0;yy<def.h;yy++)dist.push(new Array(def.w).fill(-1));
+  dist[fy][fx]=0;const q=[[fx,fy]];
+  while(q.length){const c=q.shift();for(let k=0;k<4;k++){const nx=c[0]+DX[k],ny=c[1]+DY[k];
+    if(ny>=0&&ny<def.h&&nx>=0&&nx<def.w&&g[ny][nx]===1&&dist[ny][nx]<0){dist[ny][nx]=dist[c[1]][c[0]]+1;q.push([nx,ny]);}}}
+  return {name:def.name,hint:def.hint,w:def.w,h:def.h,g:g,start:{x:def.s[0],y:def.s[1],d:def.s[2]},fx:fx,fy:fy,lights:(def.lights||[]).map(function(l){return {x:l[0],y:l[1],off:l[2]};}),dist:dist,maxd:dist[def.s[1]][def.s[0]]};
+}
+const TRACKS=TRACK_DEFS.map(buildTrack);
+function isRoad(t,x,y){return y>=0&&y<t.h&&x>=0&&x<t.w&&t.g[y][x]===1;}
+function lightAt(t,x,y){for(const l of t.lights)if(l.x===x&&l.y===y)return l;return null;}
+function isRed(l,tick){const p=RED+GREEN;return (((tick+l.off)%p)+p)%p<RED;}
+function cleanProg(list,depth,cnt){
+  const out=[];if(!Array.isArray(list)||depth>5)return out;
+  for(const b of list){
+    if(!b||typeof b!=='object')continue;
+    if(++cnt.n>60)break;
+    const n=Math.min(9,Math.max(1,(b.n|0)||1));
+    const c=CONDS.indexOf(b.c)>=0?b.c:'ahead';
+    if(b.t==='fwd')out.push({t:'fwd',n:n});
+    else if(b.t==='left'||b.t==='right'||b.t==='wait')out.push({t:b.t});
+    else if(b.t==='repeat')out.push({t:'repeat',n:n,body:cleanProg(b.body,depth+1,cnt)});
+    else if(b.t==='while')out.push({t:'while',c:c,body:cleanProg(b.body,depth+1,cnt)});
+    else if(b.t==='if'){const o={t:'if',c:c,body:cleanProg(b.body,depth+1,cnt)};if(Array.isArray(b.else))o.else=cleanProg(b.else,depth+1,cnt);out.push(o);}
+  }
+  return out;
+}
+function simulate(track,start,prog,tick0){
+  const t0=tick0|0;
+  let x=start.x,y=start.y,d=start.d,crashed=false,fin=false,over=false,red=false,ops=0;
+  const tr=[],LIMIT=300;
+  const stop=function(){return crashed||fin||over;};
+  const push=function(k,id){tr.push({k:k,x:x,y:y,d:d,id:id});if(tr.length>=LIMIT)over=true;};
+  const cond=function(c){
+    if(c==='fin')return !(x===track.fx&&y===track.fy);
+    if(c==='green'){const l=lightAt(track,x+DX[d],y+DY[d]);return !l||!isRed(l,t0+tr.length);}
+    const dd=c==='ahead'?d:(c==='left'?(d+3)%4:(d+1)%4);
+    return isRoad(track,x+DX[dd],y+DY[dd]);
+  };
+  const run=function(list){
+    for(const b of list){
+      if(stop())return;
+      if(++ops>4000){over=true;return;}
+      if(b.t==='fwd'){
+        for(let i=0;i<b.n;i++){
+          if(stop())return;
+          const nx=x+DX[d],ny=y+DY[d];
+          if(!isRoad(track,nx,ny)){crashed=true;tr.push({k:'crash',x:x,y:y,d:d,id:b.id});return;}
+          const lt=lightAt(track,nx,ny);
+          if(lt&&isRed(lt,t0+tr.length)){crashed=true;red=true;tr.push({k:'crash',x:x,y:y,d:d,id:b.id});return;}
+          x=nx;y=ny;push('move',b.id);
+          if(x===track.fx&&y===track.fy){fin=true;return;}
+        }
+      }else if(b.t==='left'){d=(d+3)%4;push('turn',b.id);}
+      else if(b.t==='right'){d=(d+1)%4;push('turn',b.id);}
+      else if(b.t==='wait'){push('wait',b.id);}
+      else if(b.t==='repeat'){for(let i=0;i<b.n;i++){if(stop())return;if(++ops>4000){over=true;return;}run(b.body);}}
+      else if(b.t==='while'){while(!stop()&&cond(b.c)){if(++ops>4000){over=true;return;}run(b.body);}}
+      else if(b.t==='if'){if(cond(b.c))run(b.body);else if(b.else)run(b.else);}
+    }
+  };
+  run(prog);
+  return {trace:tr,end:{x:x,y:y,d:d},crashed:crashed,fin:fin,over:over,red:red};
+}
+/*ENDCORE*/
+
+const $=function(id){return document.getElementById(id);};
+const STEP=300;
+const reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const COLS=[['#E4572E','oranjerood'],['#2E86DE','blauw'],['#17A673','groen'],['#F2B134','geel'],['#8E5BD9','paars'],['#E0559B','roze'],['#14A3B8','turquoise'],['#8A96A3','zilver']];
+const COND_LABEL={ahead:'weg vooruit vrij',left:'weg links vrij',right:'weg rechts vrij',fin:'nog niet bij finish',green:'licht voor je is groen'};
+const COND_PY={ahead:'weg_vooruit()',left:'weg_links()',right:'weg_rechts()',fin:'not bij_finish()',green:'licht_groen()'};
+const pageStart=Date.now();
+const CAT={wait:'cat-move',fwd:'cat-move',left:'cat-move',right:'cat-move',repeat:'cat-loop',while:'cat-loop',if:'cat-logic'};
+
+/* ---------- voertuigen (bovenaanzicht, neus naar boven) ---------- */
+function rr(c,x,y,w,h,r){c.beginPath();if(c.roundRect)c.roundRect(x,y,w,h,r);else c.rect(x,y,w,h);c.fill();}
+const TYRE='#14181D',GLASS='#CFE6F5';
+const VEH={
+  auto:{label:'Auto',draw:function(c,col){c.fillStyle=TYRE;rr(c,-.31,-.3,.12,.2,.03);rr(c,.19,-.3,.12,.2,.03);rr(c,-.31,.12,.12,.2,.03);rr(c,.19,.12,.12,.2,.03);
+    c.fillStyle=col;rr(c,-.23,-.43,.46,.86,.13);c.fillStyle=GLASS;rr(c,-.16,-.22,.32,.17,.04);rr(c,-.14,.2,.28,.1,.03);}},
+  bus:{label:'Bus',draw:function(c,col){c.fillStyle=TYRE;rr(c,-.31,-.32,.1,.18,.03);rr(c,.21,-.32,.1,.18,.03);rr(c,-.31,.2,.1,.18,.03);rr(c,.21,.2,.1,.18,.03);
+    c.fillStyle=col;rr(c,-.25,-.48,.5,.96,.07);c.fillStyle=GLASS;rr(c,-.19,-.43,.38,.11,.03);c.fillStyle='rgba(255,255,255,.55)';for(let i=0;i<3;i++)rr(c,-.15,-.2+i*.2,.3,.1,.03);}},
+  truck:{label:'Vrachtwagen',draw:function(c,col){c.fillStyle=TYRE;rr(c,-.3,-.4,.1,.16,.03);rr(c,.2,-.4,.1,.16,.03);rr(c,-.31,.2,.1,.2,.03);rr(c,.21,.2,.1,.2,.03);
+    c.fillStyle=col;rr(c,-.21,-.48,.42,.27,.07);c.fillStyle=GLASS;rr(c,-.15,-.43,.3,.1,.03);c.fillStyle='#DDE3E8';rr(c,-.25,-.18,.5,.66,.04);c.fillStyle=col;rr(c,-.25,.06,.5,.1,0);}},
+  tractor:{label:'Tractor',draw:function(c,col){c.fillStyle=TYRE;rr(c,-.4,.0,.2,.42,.05);rr(c,.2,.0,.2,.42,.05);rr(c,-.28,-.44,.1,.2,.03);rr(c,.18,-.44,.1,.2,.03);
+    c.fillStyle=col;rr(c,-.15,-.47,.3,.52,.06);rr(c,-.21,.0,.42,.38,.07);c.fillStyle=GLASS;rr(c,-.14,.06,.28,.2,.04);}},
+  scooter:{label:'Scooter',draw:function(c,col){c.fillStyle=TYRE;rr(c,-.06,-.49,.12,.22,.05);rr(c,-.06,.27,.12,.22,.05);
+    c.fillStyle=col;rr(c,-.13,-.3,.26,.62,.12);c.fillStyle=TYRE;rr(c,-.26,-.31,.52,.07,.03);c.fillStyle='rgba(0,0,0,.35)';rr(c,-.09,.0,.18,.24,.07);}},
+  fatbike:{label:'Fatbike',draw:function(c,col){c.fillStyle=TYRE;rr(c,-.11,-.5,.22,.3,.08);rr(c,-.11,.2,.22,.3,.08);
+    c.fillStyle=col;rr(c,-.05,-.28,.1,.56,.04);rr(c,-.1,-.17,.2,.17,.04);c.fillStyle=TYRE;rr(c,-.27,-.31,.54,.06,.03);c.fillStyle='rgba(0,0,0,.45)';rr(c,-.09,.04,.18,.2,.07);}},
+  raket:{label:'Raket',draw:function(c,col){c.fillStyle='#F2B134';c.beginPath();c.moveTo(-.1,.34);c.lineTo(0,.5);c.lineTo(.1,.34);c.closePath();c.fill();
+    c.fillStyle=TYRE;c.beginPath();c.moveTo(-.18,.1);c.lineTo(-.36,.38);c.lineTo(-.18,.34);c.closePath();c.fill();c.beginPath();c.moveTo(.18,.1);c.lineTo(.36,.38);c.lineTo(.18,.34);c.closePath();c.fill();
+    c.fillStyle=col;c.beginPath();c.moveTo(0,-.5);c.quadraticCurveTo(.2,-.3,.18,-.05);c.lineTo(.18,.36);c.lineTo(-.18,.36);c.lineTo(-.18,-.05);c.quadraticCurveTo(-.2,-.3,0,-.5);c.closePath();c.fill();
+    c.fillStyle=GLASS;c.beginPath();c.arc(0,-.12,.09,0,Math.PI*2);c.fill();}}
+};
+const VEH_KEYS=Object.keys(VEH);
+function drawIcon(cv,veh,col){
+  const s=cv.clientWidth||40,dpr=Math.min(window.devicePixelRatio||1,2);
+  cv.width=Math.round(s*dpr);cv.height=Math.round(s*dpr);
+  const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);
+  c.fillStyle=T.asphalt;rr(c,0,0,s,s,s*.18);
+  c.save();c.translate(s/2,s/2);c.scale(s*.82,s*.82);(VEH[veh]||VEH.auto).draw(c,col);c.restore();
+}
+
+/* ---------- themakleuren voor het canvas ---------- */
+const T={grass:'#74AC6C',grass2:'#6BA363',asphalt:'#3D444D',kerb:'#D4283C'};
+function readTheme(){const cs=getComputedStyle(document.documentElement);for(const k in T){const v=cs.getPropertyValue('--'+k).trim();if(v)T[k]=v;}}
+
+/* ---------- toestand ---------- */
+let db=null,live=false,uid=null,canEdit=false,canWrite=true;
+let state={phase:'lobby',raceId:'r0',track:1,startedAt:0};
+let stateSeen=false,playersSeen=false,synced=false,ownDoc=null;
+const cars=new Map();
+let mycar=null;
+const me={joined:false,name:'',veh:'auto',col:COLS[0][0],raceId:null,runs:0,blocks:0,crashes:0,fin:false,ms:null,seq:0,localStart:0,wroteAt:0,
+  last:{from:null,prog:[],to:null,fin:false,ms:null}};
+let practiceIdx=0;
+let prog=[],cursor={list:prog,idx:0},nextId=1,busy=false,prevProg=null,practiceRuns=0,practiceBlocks=0,practiceCrashes=0;
+let chain=Promise.resolve();
+let view='rijden';
+
+function makeCar(o){return Object.assign({uid:'',name:'',veh:'auto',col:COLS[0][0],x:1,y:1,d:1,path:null,pi:0,pt:0,onStep:null,onDone:null,fin:false,ms:null,runs:0,crashes:0,seq:-1,raceKey:null,doc:null,at:0},o||{});}
+const pcar=makeCar({uid:'practice',name:'jij'});
+function setCarPos(c,s){c.x=s.x;c.y=s.y;c.d=s.d;c.path=null;}
+function raceTrack(){return TRACKS[state.track]||TRACKS[1];}
+function practiceTrack(){return TRACKS[practiceIdx];}
+function racingMe(){return live&&me.joined&&state.phase==='racing';}
+
+/* ---------- animatie ---------- */
+let raf=0;
+function kick(){if(!raf)raf=requestAnimationFrame(tick);}
+function startAnim(car,from,trace,onStep,onDone){
+  car.x=from.x;car.y=from.y;car.d=from.d;
+  if(!trace.length){car.path=null;if(onDone)onDone();kick();return;}
+  car.path=trace;car.pi=0;car.pt=performance.now();car.onStep=onStep;car.onDone=onDone;
+  if(onStep)onStep(trace[0]);
+  kick();
+}
+function advance(c,now){
+  let guard=0;
+  while(c.path&&now-c.pt>=STEP&&guard++<60){
+    const s=c.path[c.pi];c.x=s.x;c.y=s.y;c.d=s.d;c.pi++;c.pt+=STEP;
+    if(c.pi>=c.path.length){c.path=null;const done=c.onDone;c.onDone=null;c.onStep=null;if(done)done();}
+    else if(c.onStep)c.onStep(c.path[c.pi]);
+  }
+}
+function tick(now){
+  raf=0;let active=false;
+  advance(pcar,now);if(pcar.path)active=true;
+  cars.forEach(function(c){advance(c,now);if(c.path)active=true;});
+  draw(now);
+  if(active)raf=requestAnimationFrame(tick);
+}
+function pose(c,now){
+  if(!c.path||reduced)return {x:c.x,y:c.y,a:c.d*90,crash:false};
+  const s=c.path[c.pi];const t=Math.min(1,Math.max(0,(now-c.pt)/STEP));
+  const e=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+  if(s.k==='crash'){const b=Math.sin(t*Math.PI)*.28;return {x:c.x+DX[c.d]*b,y:c.y+DY[c.d]*b,a:c.d*90,crash:true};}
+  let da=(s.d-c.d)*90;if(da>180)da-=360;if(da<-180)da+=360;
+  return {x:c.x+(s.x-c.x)*e,y:c.y+(s.y-c.y)*e,a:c.d*90+da*e,crash:false};
+}
+
+/* ---------- tekenen ---------- */
+function drawScene(cv,track,list,opt,now){
+  cv.style.aspectRatio=track.w+' / '+track.h;
+  const w=cv.clientWidth;if(!w)return;
+  const ts=w/track.w,h=ts*track.h,dpr=Math.min(window.devicePixelRatio||1,2);
+  const W=Math.round(w*dpr),H=Math.round(h*dpr);
+  if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H;}
+  const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);
+  c.fillStyle=T.grass;c.fillRect(0,0,w,h);
+  c.fillStyle=T.grass2;
+  for(let y=0;y<track.h;y++)for(let x=0;x<track.w;x++)if((x+y)%2)c.fillRect(x*ts,y*ts,ts,ts);
+  c.fillStyle=T.asphalt;
+  for(let y=0;y<track.h;y++)for(let x=0;x<track.w;x++)if(track.g[y][x])c.fillRect(x*ts-.5,y*ts-.5,ts+1,ts+1);
+  const k=ts*.09,q=ts/4;
+  for(let y=0;y<track.h;y++)for(let x=0;x<track.w;x++){
+    if(!track.g[y][x])continue;
+    for(let s=0;s<4;s++){
+      c.fillStyle=s%2?'#F4F6F8':T.kerb;
+      if(!isRoad(track,x,y-1))c.fillRect(x*ts+s*q,y*ts,q,k);
+      if(!isRoad(track,x,y+1))c.fillRect(x*ts+s*q,(y+1)*ts-k,q,k);
+      if(!isRoad(track,x-1,y))c.fillRect(x*ts,y*ts+s*q,k,q);
+      if(!isRoad(track,x+1,y))c.fillRect((x+1)*ts-k,y*ts+s*q,k,q);
+    }
+  }
+  c.strokeStyle='rgba(255,255,255,.22)';c.lineWidth=Math.max(1,ts*.025);c.setLineDash([ts*.1,ts*.1]);
+  c.beginPath();
+  for(let y=0;y<track.h;y++)for(let x=0;x<track.w;x++){
+    if(!track.g[y][x])continue;
+    if(isRoad(track,x+1,y)){c.moveTo((x+1)*ts,y*ts+ts*.16);c.lineTo((x+1)*ts,(y+1)*ts-ts*.16);}
+    if(isRoad(track,x,y+1)){c.moveTo(x*ts+ts*.16,(y+1)*ts);c.lineTo((x+1)*ts-ts*.16,(y+1)*ts);}
+  }
+  c.stroke();c.setLineDash([]);
+  const fq=ts/4;
+  for(let i=0;i<4;i++)for(let j=0;j<4;j++){c.fillStyle=(i+j)%2?'#14181D':'#F4F6F8';c.fillRect(track.fx*ts+i*fq,track.fy*ts+j*fq,fq,fq);}
+  for(const l of track.lights){
+    const red=isRed(l,opt.tick||0),lx=l.x*ts,ly=l.y*ts;
+    c.strokeStyle=red?'#FF3B30':'#34D17A';c.lineWidth=Math.max(2,ts*.07);c.strokeRect(lx+ts*.06,ly+ts*.06,ts*.88,ts*.88);
+    c.fillStyle='#0F141A';rr(c,lx+ts*.08,ly+ts*.08,ts*.24,ts*.44,ts*.06);
+    c.fillStyle=red?'#FF3B30':'#4A2422';c.beginPath();c.arc(lx+ts*.2,ly+ts*.2,ts*.075,0,Math.PI*2);c.fill();
+    c.fillStyle=red?'#1F3A2A':'#34D17A';c.beginPath();c.arc(lx+ts*.2,ly+ts*.4,ts*.075,0,Math.PI*2);c.fill();
+  }
+  c.fillStyle='rgba(255,255,255,.8)';c.font='700 '+Math.max(8,ts*.2)+'px "Barlow Condensed","Arial Narrow",sans-serif';c.textAlign='center';c.textBaseline='middle';
+  c.fillText('START',(track.start.x+.5)*ts,(track.start.y+.86)*ts);
+  const groups={};
+  for(const car of list){const key=car.x+','+car.y;(groups[key]=groups[key]||[]).push(car);}
+  const order=list.slice().sort(function(a,b){return (a.uid===opt.me?1:0)-(b.uid===opt.me?1:0);});
+  for(const car of order){
+    const grp=groups[car.x+','+car.y],n=grp.length,i=grp.indexOf(car);
+    let ox=0,oy=0,sc=.86;
+    if(n>1&&!car.path){const rad=ts*(n>4?.28:.2);ox=Math.cos(i/n*Math.PI*2)*rad;oy=Math.sin(i/n*Math.PI*2)*rad;sc=n>4?.5:.62;}
+    const p=pose(car,now);
+    const cx=(p.x+.5)*ts+ox,cy=(p.y+.5)*ts+oy;
+    const mine=car.uid===opt.me;
+    c.save();
+    if(opt.fade&&!mine)c.globalAlpha=.5;
+    if(mine){c.strokeStyle='#FFFFFF';c.lineWidth=Math.max(2,ts*.05);c.beginPath();c.arc(cx,cy,ts*.46,0,Math.PI*2);c.stroke();}
+    c.translate(cx,cy);c.rotate(p.a*Math.PI/180);c.scale(ts*sc,ts*sc);
+    (VEH[car.veh]||VEH.auto).draw(c,p.crash?'#FF2D2D':car.col);
+    c.restore();
+    if(opt.labels||mine){
+      const txt=mine&&!opt.labels?'jij':(car.name||'rijder');
+      c.font='600 '+Math.max(10,Math.min(16,ts*.24))+'px Barlow,"Segoe UI",sans-serif';
+      const tw=c.measureText(txt).width,ph=Math.max(13,Math.min(20,ts*.32));
+      let lx=cx,ly=cy-ts*.56-(n>1&&!car.path?0:0);
+      lx=Math.min(w-tw/2-6,Math.max(tw/2+6,lx));ly=Math.max(ph/2+2,ly);
+      c.fillStyle='rgba(15,20,26,.78)';rr(c,lx-tw/2-5,ly-ph/2,tw+10,ph,ph/2);
+      c.fillStyle='#FFFFFF';c.textAlign='center';c.textBaseline='middle';c.fillText(txt,lx,ly+1);
+    }
+  }
+}
+function raceList(){
+  const out=[],now=snow();
+  cars.forEach(function(c){if(c===mycar||(c.at>now-6*3600*1000))out.push(c);});
+  return out;
+}
+function draw(now){
+  now=now||performance.now();
+  const wall=Date.now(),tk=function(s){return Math.max(0,Math.floor((wall-s)/STEP));},tks=function(s){return Math.max(0,Math.floor((wall+offset-s)/STEP));};
+  if(view==='rijden'){
+    if(racingMe())drawScene($('rCanvas'),raceTrack(),raceList(),{me:uid,fade:true,labels:false,tick:tks(me.localStart)},now);
+    else drawScene($('rCanvas'),practiceTrack(),[pcar],{me:'practice',fade:false,labels:false,tick:tk(pageStart)},now);
+  }else{
+    if(!live)drawScene($('sCanvas'),practiceTrack(),[pcar],{me:null,labels:true,tick:tk(pageStart)},now);
+    else if(state.phase==='racing')drawScene($('sCanvas'),raceTrack(),raceList(),{me:null,labels:true,tick:tks(state.startedAt)},now);
+  }
+}
+
+/* ---------- blokkenwerkplaats ---------- */
+function el(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e;}
+function countBlocks(list){let n=0;for(const b of list){n++;if(b.body)n+=countBlocks(b.body);if(b.else)n+=countBlocks(b.else);}return n;}
+function depthOf(target,list,d){if(list===target)return d;for(const b of list){if(b.body){const r=depthOf(target,b.body,d+1);if(r>=0)return r;}if(b.else){const r=depthOf(target,b.else,d+1);if(r>=0)return r;}}return -1;}
+function withIds(list){return list.map(function(b){const o={t:b.t,id:nextId++};if(b.n)o.n=b.n;if(b.c)o.c=b.c;if(b.body)o.body=withIds(b.body);if(b.else)o.else=withIds(b.else);return o;});}
+function setProg(list){prog=list;cursor={list:prog,idx:prog.length};renderWS();}
+function say(t){$('rMsg').textContent=t;}
+function insert(kind){
+  if(busy)return;
+  if(countBlocks(prog)>=40){say('Een reeks heeft maximaal 40 blokken. Voer deze reeks eerst uit.');return;}
+  if(depthOf(cursor.list,prog,0)<0)cursor={list:prog,idx:prog.length};
+  let b;
+  if(kind==='fwd')b={t:'fwd',n:1};
+  else if(kind==='left'||kind==='right'||kind==='wait')b={t:kind};
+  else{
+    if(depthOf(cursor.list,prog,0)>=4){say('Dieper in elkaar zetten kan niet. Zet dit blok een niveau hoger.');return;}
+    if(kind==='repeat')b={t:'repeat',n:3,body:[]};
+    else if(kind==='while')b={t:'while',c:'ahead',body:[]};
+    else if(kind==='if')b={t:'if',c:'ahead',body:[]};
+    else b={t:'if',c:'ahead',body:[],else:[]};
+  }
+  b.id=nextId++;
+  cursor.list.splice(cursor.idx,0,b);
+  if(b.body)cursor={list:b.body,idx:0};else cursor.idx++;
+  renderWS();
+}
+function removeBlock(list,i){
+  if(busy)return;
+  list.splice(i,1);
+  if(depthOf(cursor.list,prog,0)<0)cursor={list:prog,idx:prog.length};
+  else if(cursor.list===list&&cursor.idx>i)cursor.idx--;
+  renderWS();
+}
+function slotEl(list,i){
+  const on=cursor.list===list&&cursor.idx===i;
+  const b=el('button','slot'+(on?' on':''),on?'het volgende blok komt hier':null);
+  b.type='button';b.setAttribute('aria-label',on?'Het volgende blok komt hier':'Zet het volgende blok op deze plek');
+  b.addEventListener('click',function(){if(busy)return;cursor={list:list,idx:i};renderWS(true);});
+  return b;
+}
+function stepper(b,min,max,what){
+  const s=el('span','step');
+  const minus=el('button',null,'−');minus.type='button';minus.setAttribute('aria-label',what+' minder');
+  const val=el('span',null,String(b.n));
+  const plus=el('button',null,'+');plus.type='button';plus.setAttribute('aria-label',what+' meer');
+  minus.addEventListener('click',function(){if(busy)return;if(b.n>min){b.n--;val.textContent=String(b.n);renderPy();}});
+  plus.addEventListener('click',function(){if(busy)return;if(b.n<max){b.n++;val.textContent=String(b.n);renderPy();}});
+  s.append(minus,val,plus);return s;
+}
+function condSelect(b,keys){
+  const s=el('select');s.id='cond'+b.id;s.setAttribute('aria-label','Voorwaarde');
+  for(const k of keys){const o=el('option',null,COND_LABEL[k]);o.value=k;if(b.c===k)o.selected=true;s.append(o);}
+  s.addEventListener('change',function(){b.c=s.value;renderPy();});
+  return s;
+}
+function blockEl(b,list,i){
+  const e=el('div','block '+CAT[b.t]);e.dataset.id=b.id;
+  const h=el('div','bhead');
+  if(b.t==='fwd')h.append(el('span',null,'vooruit'),stepper(b,1,9,'Vakjes'),el('span',null,'vakjes'));
+  else if(b.t==='left')h.append(el('span',null,'draai links'));
+  else if(b.t==='right')h.append(el('span',null,'draai rechts'));
+  else if(b.t==='wait')h.append(el('span',null,'wacht'));
+  else if(b.t==='repeat')h.append(el('span',null,'herhaal'),stepper(b,2,9,'Keer'),el('span',null,'keer'));
+  else if(b.t==='while')h.append(el('span',null,'zolang'),condSelect(b,CONDS));
+  else h.append(el('span',null,'als'),condSelect(b,['ahead','left','right','green']),el('span',null,'dan'));
+  const del=el('button','del','×');del.type='button';del.setAttribute('aria-label','Verwijder dit blok');
+  del.addEventListener('click',function(){removeBlock(list,i);});
+  h.append(del);e.append(h);
+  if(b.body){const body=el('div','bbody');renderList(b.body,body);e.append(body);}
+  if(b.else){e.append(el('div','bhead','anders'));const eb=el('div','bbody');renderList(b.else,eb);e.append(eb);}
+  return e;
+}
+function renderList(list,host){
+  for(let i=0;i<=list.length;i++){host.append(slotEl(list,i));if(i<list.length)host.append(blockEl(list[i],list,i));}
+}
+function renderWS(focus){
+  const ws=$('ws');ws.textContent='';
+  renderList(prog,ws);
+  if(!prog.length)ws.append(el('p','empty','Je reeks is leeg. Kies hierboven een blok. Blokken komen op de plek met de stippellijn; tik op een andere plek om daar verder te bouwen.'));
+  if(focus){const a=ws.querySelector('.slot.on');if(a)a.focus();}
+  renderPy();updateUI();
+}
+function renderPy(){
+  const host=$('py');host.textContent='';
+  const lines=[];
+  (function walk(list,ind,nested){
+    if(!list.length){if(nested)lines.push([ind+'pass',null,false]);return;}
+    for(const b of list){
+      if(b.t==='fwd')lines.push([ind+'vooruit('+b.n+')',b.id]);
+      else if(b.t==='left')lines.push([ind+'links()',b.id]);
+      else if(b.t==='right')lines.push([ind+'rechts()',b.id]);
+      else if(b.t==='wait')lines.push([ind+'wacht()',b.id]);
+      else if(b.t==='repeat'){lines.push([ind+'for _ in range('+b.n+'):',b.id]);walk(b.body,ind+'    ',true);}
+      else if(b.t==='while'){lines.push([ind+'while '+COND_PY[b.c]+':',b.id]);walk(b.body,ind+'    ',true);}
+      else{lines.push([ind+'if '+COND_PY[b.c]+':',b.id]);walk(b.body,ind+'    ',true);if(b.else){lines.push([ind+'else:',b.id]);walk(b.else,ind+'    ',true);}}
+    }
+  })(prog,'',false);
+  if(!lines.length)lines.push(['# je reeks is nog leeg',null,true]);
+  for(const l of lines){const d=el('div','ln'+(l[1]==null?' dim':''),l[0]);if(l[1]!=null)d.dataset.id=l[1];host.append(d);}
+}
+function highlight(id){
+  document.querySelectorAll('.block.run,.ln.run').forEach(function(n){n.classList.remove('run');});
+  if(id==null)return;
+  document.querySelectorAll('.block[data-id="'+id+'"],.ln[data-id="'+id+'"]').forEach(function(n){n.classList.add('run');});
+}
+
+/* ---------- uitvoeren ---------- */
+function fmt(ms){if(ms==null||!isFinite(ms))return '-';ms=Math.max(0,ms);const s=Math.floor(ms/1000),m=Math.floor(s/60);return m+':'+String(s%60).padStart(2,'0')+'.'+Math.floor(ms%1000/100);}
+function fmtShort(ms){ms=Math.max(0,ms||0);const s=Math.floor(ms/1000),m=Math.floor(s/60);return m+':'+String(s%60).padStart(2,'0');}
+function writeMe(extra){
+  if(!live||!uid)return Promise.resolve(false);
+  if(extra)Object.assign(me.last,extra);
+  me.wroteAt=Date.now();
+  const body={tab:TAB,name:me.name,veh:me.veh,col:me.col,at:Date.now(),raceId:me.raceId||state.raceId,seq:me.seq,runs:me.runs,blocks:me.blocks,crashes:me.crashes,
+    from:me.last.from,prog:me.last.prog,to:me.last.to,fin:me.last.fin,ms:me.last.ms,t0:me.last.t0|0};
+  return Promise.resolve(send({type:'player',doc:body}));
+}
+function syncMyCar(){if(!mycar)return;mycar.name=me.name;mycar.veh=me.veh;mycar.col=me.col;mycar.fin=me.fin;mycar.ms=me.ms;mycar.runs=me.runs;mycar.crashes=me.crashes;}
+function run(){
+  if(busy||!prog.length)return;
+  const racing=racingMe();
+  if(racing&&me.fin){say('Je bent al over de finish. Wacht op de volgende race.');return;}
+  const track=racing?raceTrack():practiceTrack(),car=racing?mycar:pcar;
+  const from={x:car.x,y:car.y,d:car.d};
+  const t0=Math.max(0,Math.floor((racing?snow()-me.localStart:Date.now()-pageStart)/STEP));
+  const sim=simulate(track,from,prog,t0);
+  const n=countBlocks(prog);
+  busy=true;updateUI();
+  let wp=Promise.resolve(true),ms=null;
+  if(racing){
+    me.seq++;me.runs++;me.blocks+=n;if(sim.crashed)me.crashes++;
+    if(sim.fin)ms=Math.max(0,snow()-me.localStart)+sim.trace.length*STEP;
+    wp=writeMe({from:from,prog:cleanProg(prog,0,{n:0}),to:sim.crashed?{x:track.start.x,y:track.start.y,d:track.start.d}:sim.end,fin:sim.fin,ms:ms,t0:t0});
+  }else{practiceRuns++;practiceBlocks+=n;if(sim.crashed)practiceCrashes++;}
+  const raceAtStart=state.raceId;
+  const anim=new Promise(function(res){startAnim(car,from,sim.trace,function(s){highlight(s.id);},res);});
+  Promise.all([anim,wp]).then(function(r){
+    highlight(null);busy=false;
+    if(racing&&(state.raceId!==raceAtStart||state.phase!=='racing')){updateUI();return;}
+    if(sim.crashed){setCarPos(car,track.start);kick();}
+    if(racing){me.fin=sim.fin;me.ms=ms;syncMyCar();}
+    prevProg=cleanProg(prog,0,{n:0});
+    let t;
+    if(sim.fin)t=racing?'Finish! Je tijd is '+fmt(ms)+' in '+me.runs+(me.runs===1?' reeks.':' reeksen.'):'Finish! Dat was de oefenbaan. Zet je voertuig terug naar de start om het korter te proberen.';
+    else if(sim.red)t='Door rood gereden. Je begint opnieuw bij de start. Je reeks staat er nog: pas hem aan zodat hij wacht tot het licht groen is.';
+    else if(sim.crashed)t='Gebotst tegen de berm. Je begint opnieuw bij de start. Je reeks staat er nog: zoek de fout en pas hem aan.';
+    else if(sim.over)t='Gestopt na 300 stappen. Zit er een lus in die nooit eindigt?';
+    else if(!sim.trace.length)t='Deze reeks liet je voertuig niet bewegen. Controleer de voorwaarden in je blokken.';
+    else t='Reeks uitgevoerd. Bouw de volgende reeks vanaf waar je nu staat.';
+    if(racing&&r[1]===false)t+=' Let op: deze zet is niet gedeeld met het grote scherm.';
+    say(t);
+    if(sim.crashed)renderWS();else setProg([]);
+    renderBoard();
+  });
+}
+function goHome(){
+  if(busy)return;
+  if(racingMe()){
+    if(me.fin)return;
+    const s=raceTrack().start;me.seq++;setCarPos(mycar,s);
+    writeMe({from:{x:s.x,y:s.y,d:s.d},prog:[],to:{x:s.x,y:s.y,d:s.d},fin:false,ms:null,t0:0});
+    say('Je staat weer op de start. De tijd loopt door.');
+  }else{setCarPos(pcar,practiceTrack().start);say('Je staat weer op de start van de oefenbaan.');}
+  kick();renderBoard();updateUI();
+}
+
+/* ---------- gedeelde race ---------- */
+function validPos(t,p){
+  if(p&&Number.isInteger(p.x)&&Number.isInteger(p.y)&&isRoad(t,p.x,p.y))return {x:p.x,y:p.y,d:(p.d|0)&3};
+  return {x:t.start.x,y:t.start.y,d:t.start.d};
+}
+function cleanPlayer(v){
+  const col=typeof v.col==='string'&&/^#[0-9a-fA-F]{6}$/.test(v.col)?v.col:COLS[0][0];
+  return {name:String(v.name==null?'':v.name).slice(0,16),veh:VEH[v.veh]?v.veh:'auto',col:col,at:+v.at||0,raceId:String(v.raceId||''),seq:v.seq|0,
+    runs:Math.max(0,v.runs|0),crashes:Math.max(0,v.crashes|0),from:v.from,to:v.to,prog:cleanProg(v.prog,0,{n:0}),fin:v.fin===true,ms:typeof v.ms==='number'?v.ms:null,t0:Math.max(0,v.t0|0)};
+}
+function cleanState(v){
+  v=v||{};
+  return {phase:v.phase==='racing'?'racing':'lobby',raceId:String(v.raceId||'r0').slice(0,24),track:Math.min(TRACKS.length-1,Math.max(1,v.track|0||1)),startedAt:typeof v.startedAt==='number'?v.startedAt:Date.now()};
+}
+function applyDoc(c){
+  const tr=raceTrack(),p=c.doc;if(!p)return;
+  const inRace=state.phase==='racing'&&p.raceId===state.raceId;
+  if(!inRace){setCarPos(c,tr.start);c.fin=false;c.ms=null;c.runs=0;c.crashes=0;c.seq=-1;c.raceKey=null;return;}
+  if(c.raceKey!==state.raceId||c.seq===-1){
+    setCarPos(c,validPos(tr,p.to));c.fin=p.fin;c.ms=p.ms;c.runs=p.runs;c.crashes=p.crashes;c.seq=p.seq;c.raceKey=state.raceId;return;
+  }
+  if(p.seq===c.seq)return;
+  c.seq=p.seq;
+  const from=validPos(tr,p.from),sim=simulate(tr,from,p.prog,p.t0);
+  startAnim(c,from,sim.trace,null,function(){if(sim.crashed)setCarPos(c,tr.start);c.fin=sim.fin;c.ms=sim.fin?p.ms:null;c.runs=p.runs;c.crashes=p.crashes;renderBoard();});
+}
+function ensureMyCar(){
+  if(!mycar){mycar=makeCar({uid:uid});const s=raceTrack().start;setCarPos(mycar,s);cars.set(uid,mycar);}
+  syncMyCar();
+}
+function trySync(){
+  if(synced||!stateSeen||!playersSeen)return;
+  synced=true;
+  if(!ownDoc)return;
+  me.joined=true;me.name=ownDoc.name;me.veh=ownDoc.veh;me.col=ownDoc.col;
+  ensureMyCar();
+  if(state.phase==='racing'&&ownDoc.raceId===state.raceId){
+    me.raceId=state.raceId;me.seq=ownDoc.seq;me.runs=ownDoc.runs;me.crashes=ownDoc.crashes;me.fin=ownDoc.fin;me.ms=ownDoc.ms;me.localStart=state.startedAt;
+    const pos=validPos(raceTrack(),ownDoc.to);setCarPos(mycar,pos);
+    me.last={from:ownDoc.from||null,prog:ownDoc.prog,to:pos,fin:ownDoc.fin,ms:ownDoc.ms};
+    setProg([]);say(me.fin?'Je bent al over de finish.':'Je doet weer mee. Bouw je volgende reeks.');
+  }
+  syncMyCar();applyIdentity();
+}
+function onState(s){
+  const prev=state,had=stateSeen;state=s;stateSeen=true;
+  const racing=s.phase==='racing';
+  if(racing&&me.raceId!==s.raceId){
+    me.raceId=s.raceId;me.runs=0;me.blocks=0;me.crashes=0;me.fin=false;me.ms=null;me.seq=0;
+    me.last={from:null,prog:[],to:null,fin:false,ms:null};
+    me.localStart=s.startedAt;
+    if(mycar){setCarPos(mycar,raceTrack().start);syncMyCar();}
+    if(had&&me.joined&&!busy){setProg([]);say('De race is begonnen op '+raceTrack().name+'. Bouw je eerste reeks.');}
+  }
+  if(!racing&&had&&prev.phase==='racing'){
+    if(mycar)setCarPos(mycar,raceTrack().start);
+    setCarPos(pcar,practiceTrack().start);
+    say('De race is gestopt. Je kunt weer oefenen tot de volgende start.');
+  }
+  cars.forEach(function(c){if(c!==mycar){c.raceKey=null;c.seq=-1;applyDoc(c);}});
+  trySync();refreshAll();
+}
+/* Dezelfde rijder op een ander apparaat of tabblad: volg wat daar gebeurt. */
+function mirrorOwn(p){
+  if(busy)return;
+  me.joined=true;me.name=p.name;me.veh=p.veh;me.col=p.col;ensureMyCar();
+  if(state.phase==='racing'&&p.raceId===state.raceId&&p.seq!==me.seq){
+    const tr=raceTrack();
+    me.raceId=state.raceId;me.seq=p.seq;me.runs=p.runs;me.crashes=p.crashes;
+    const from=validPos(tr,p.from),sim=simulate(tr,from,p.prog,p.t0);
+    me.last={from:p.from||null,prog:p.prog,to:validPos(tr,p.to),fin:p.fin,ms:p.ms,t0:p.t0};
+    startAnim(mycar,from,sim.trace,null,function(){if(sim.crashed&&mycar)setCarPos(mycar,tr.start);me.fin=p.fin;me.ms=p.ms;syncMyCar();refreshAll();});
+  }
+  syncMyCar();applyIdentity();
+}
+function onPlayers(snap){
+  const seen=new Set();let mineHere=false;
+  const docs=snap.docs.slice(0,80);
+  for(const doc of docs){
+    const v=doc.data();if(!v)continue;
+    const p=cleanPlayer(v);
+    if(uid&&doc.id===uid){mineHere=true;if(!playersSeen)ownDoc=p;else if(v.tab!==TAB)mirrorOwn(p);continue;}
+    seen.add(doc.id);
+    let c=cars.get(doc.id);
+    if(!c){c=makeCar({uid:doc.id});cars.set(doc.id,c);}
+    c.name=p.name;c.veh=p.veh;c.col=p.col;c.at=p.at;c.doc=p;
+    applyDoc(c);
+  }
+  cars.forEach(function(c,id){if(c!==mycar&&!seen.has(id))cars.delete(id);});
+  if(playersSeen&&me.joined&&!mineHere&&!snap.metadata.fromCache&&Date.now()-me.wroteAt>4000){
+    me.joined=false;if(mycar){cars.delete(uid);mycar=null;}
+    say('De docent heeft de rijderslijst leeggemaakt. Klik op Doe mee om opnieuw in te stappen.');
+    applyIdentity();
+  }
+  playersSeen=true;trySync();refreshAll();
+}
+
+/* ---------- schermen bijwerken ---------- */
+function progressOf(c,t){const d=t.dist[c.y]&&t.dist[c.y][c.x];if(d==null||d<0||!t.maxd)return 0;return Math.max(0,Math.min(1,1-d/t.maxd));}
+function ranking(){
+  const t=live?raceTrack():practiceTrack();
+  const list=live?raceList():[pcar];
+  const rows=list.map(function(c){return {c:c,p:c.fin?1:progressOf(c,t)};});
+  rows.sort(function(a,b){
+    if(a.c.fin!==b.c.fin)return a.c.fin?-1:1;
+    if(a.c.fin&&b.c.fin)return (a.c.ms||0)-(b.c.ms||0);
+    if(b.p!==a.p)return b.p-a.p;
+    return (a.c.runs||0)-(b.c.runs||0);
+  });
+  return rows;
+}
+function renderBoard(){
+  const rows=ranking(),tb=$('board');tb.textContent='';
+  const racing=!live||state.phase==='racing';
+  if(!rows.length){const tr=el('tr'),td=el('td',null,'Nog geen rijders.');td.colSpan=6;td.className='muted';tr.append(td);tb.append(tr);}
+  rows.forEach(function(r,i){
+    const c=r.c,tr=el('tr',(c.fin?'fin ':'')+(c===mycar?'self':''));
+    const name=el('td');const dot=el('span','dot');dot.style.background=c.col;name.append(dot,document.createTextNode((c.name||'rijder')+' ('+(VEH[c.veh]||VEH.auto).label.toLowerCase()+')'));
+    const pv=el('td');const bar=el('span','bar');const fill=el('i');fill.style.width=Math.round((racing?r.p:0)*100)+'%';bar.append(fill);bar.setAttribute('role','img');bar.setAttribute('aria-label',Math.round((racing?r.p:0)*100)+' procent van de baan');pv.append(bar);
+    const live2=live?c:null;
+    tr.append(el('td','rank',racing?String(i+1):'-'),name,pv,
+      el('td','num',String(live2?c.runs||0:practiceRuns)),el('td','num',String(live2?c.crashes||0:practiceCrashes)),
+      el('td','num',c.fin?fmt(c.ms):(racing?'onderweg':'klaar voor de start')));
+    tb.append(tr);
+  });
+  if(racingMe()){const idx=rows.findIndex(function(r){return r.c===mycar;});$('stPos').textContent=idx>=0?(idx+1)+' / '+rows.length:'-';}
+  else $('stPos').textContent='-';
+}
+function renderScreen(){
+  const lobby=live&&state.phase!=='racing';
+  $('sCanvas').hidden=lobby;$('grid').hidden=!lobby;$('qrBox').hidden=!lobby;
+  const note=$('sNote');
+  if(!live){
+    $('sTitle').textContent=practiceTrack().name;
+    $('sSub').textContent='Voorbeeld van het grote scherm';
+    note.hidden=false;note.textContent='Er is geen verbinding met de raceserver. Je ziet nu alleen je eigen voertuig.';
+  }else if(lobby){
+    const list=raceList();
+    $('sTitle').textContent='Startopstelling';
+    $('sSub').textContent=list.length+(list.length===1?' rijder':' rijders')+' aan de start. De baan verschijnt bij het startsein.';
+    const g=$('grid');g.textContent='';
+    for(const c of list){const d=el('div','rider');const cv=el('canvas');d.append(cv,el('span',null,c.name||'rijder'));g.append(d);drawIcon(cv,c.veh,c.col);}
+    note.hidden=list.length>0;note.textContent='Nog geen rijders. Laat studenten deze pagina openen, een naam en voertuig kiezen en op Doe mee klikken.';
+  }else{
+    $('sTitle').textContent=raceTrack().name;
+    $('sSub').textContent=raceTrack().hint;
+    note.hidden=true;
+  }
+  $('teacher').hidden=!(live&&canEdit);$('pinBox').hidden=!(live&&!canEdit);
+  $('tStart').disabled=!lobby;$('tTrack').disabled=!lobby;$('tStop').disabled=lobby;
+}
+function applyIdentity(){
+  pcar.veh=me.veh;pcar.col=me.col;
+  $('joinPanel').hidden=me.joined&&!editing;
+  $('mePanel').hidden=!me.joined||editing;
+  $('meName').textContent=(me.name||'rijder')+' ('+VEH[me.veh].label.toLowerCase()+')';
+  if(!$('mePanel').hidden)drawIcon($('meCv'),me.veh,me.col);
+  document.querySelectorAll('.veh').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.v===me.veh));drawIcon(b.querySelector('canvas'),b.dataset.v,me.col);});
+  document.querySelectorAll('.sw').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.c===me.col));});
+  const jb=$('btnJoin'),jn=$('joinNote');
+  if(!live){jb.disabled=true;jn.textContent=connecting?'Verbinden met de race.':'Geen verbinding met de raceserver. Je kunt wel oefenen.';}
+  else if(!uid||!canWrite){jb.disabled=true;jn.textContent='Je kunt meekijken en oefenen, maar niet meerijden: daarvoor moet je aangemeld zijn en bijdragerrechten op deze pagina hebben.';}
+  else{jb.disabled=false;jb.textContent=me.joined?'Opslaan':'Doe mee';jn.textContent=me.joined?'':'Daarna sta je op het grote scherm.';}
+  kick();
+}
+let editing=false,connecting=true;
+function updateUI(){
+  const racing=racingMe();
+  const t=racing?raceTrack():practiceTrack();
+  $('rTrack').textContent=t.name;
+  let hint=t.hint;
+  if(live&&!racing){hint=state.phase==='racing'?'De race is bezig. Doe mee om in te stappen; tot die tijd oefen je hier.':'Wacht op het startsein. Oefen ondertussen op deze baan.';}
+  $('rHint').textContent=hint;
+  $('practicePick').hidden=live||connecting;
+  $('stRun').textContent=String((racing?me.runs:practiceRuns)+1);
+  $('stBlocks').textContent=String((racing?me.blocks:practiceBlocks)+countBlocks(prog));
+  $('stCrash').textContent=String(racing?me.crashes:practiceCrashes);
+  $('btnRun').disabled=busy||!prog.length||(racing&&me.fin);
+  $('btnClear').disabled=busy||!prog.length;
+  $('btnPrev').disabled=busy||!prevProg||!prevProg.length;
+  $('btnHome').disabled=busy||(racing&&me.fin);
+  document.querySelectorAll('.pal').forEach(function(b){b.disabled=busy;});
+}
+function updateClocks(){
+  const now=snow();
+  if(((view==='rijden'&&!racingMe())||!live?practiceTrack():raceTrack()).lights.length)kick();
+  if(racingMe())$('stTime').textContent=me.fin?fmt(me.ms):fmtShort(now-me.localStart);
+  else $('stTime').textContent='0:00';
+  $('sClock').textContent=live&&state.phase==='racing'?fmtShort(now-state.startedAt):'0:00';
+}
+function refreshAll(){updateUI();renderBoard();renderScreen();applyIdentity();updateClocks();kick();}
+function setChip(){
+  const c=$('chip');
+  if(live){c.className='chip live';c.textContent='Live: gedeelde race';}
+  else{c.className='chip';c.textContent=connecting?'Verbinden':'Geen verbinding';}
+}
+function route(){
+  view=location.hash==='#scherm'?'scherm':'rijden';
+  $('view-rijden').hidden=view!=='rijden';$('view-scherm').hidden=view!=='scherm';
+  if(view==='rijden'){$('tabR').setAttribute('aria-current','page');$('tabS').removeAttribute('aria-current');}
+  else{$('tabS').setAttribute('aria-current','page');$('tabR').removeAttribute('aria-current');}
+  refreshAll();
+}
+
+/* ---------- opbouw van de pagina ---------- */
+function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);}catch(e){}return null;}
+function showQR(){
+  $('qrUrl').textContent=JOIN_URL;const q=$('qr');q.textContent='';q.hidden=false;
+  try{if(window.QRCode)new window.QRCode(q,{text:JOIN_URL,width:200,height:200,correctLevel:window.QRCode.CorrectLevel.M});else q.hidden=true;}catch(e){q.hidden=true;}
+}
+function buildStatic(){
+  const pal=$('palette');
+  [['fwd','vooruit','cat-move'],['left','draai links','cat-move'],['right','draai rechts','cat-move'],['wait','wacht','cat-move'],['repeat','herhaal … keer','cat-loop'],['while','zolang …','cat-loop'],['if','als … dan','cat-logic'],['ifelse','als … anders','cat-logic']]
+    .forEach(function(p){const b=el('button','pal '+p[2],p[1]);b.type='button';b.addEventListener('click',function(){insert(p[0]);});pal.append(b);});
+  const vh=$('vehs');
+  VEH_KEYS.forEach(function(k){const b=el('button','veh');b.type='button';b.dataset.v=k;b.append(el('canvas'),el('span',null,VEH[k].label));
+    b.addEventListener('click',function(){me.veh=k;applyIdentity();});vh.append(b);});
+  const cl=$('cols');
+  COLS.forEach(function(c){const b=el('button','sw');b.type='button';b.dataset.c=c[0];b.style.background=c[0];b.setAttribute('aria-label','Kleur '+c[1]);
+    b.addEventListener('click',function(){me.col=c[0];applyIdentity();});cl.append(b);});
+  const pt=$('pTrack'),tt=$('tTrack');
+  TRACKS.forEach(function(t,i){const o=el('option',null,t.name);o.value=String(i);pt.append(o);if(i>0){const o2=el('option',null,t.name);o2.value=String(i);tt.append(o2);}});
+  pt.addEventListener('change',function(){if(busy){pt.value=String(practiceIdx);return;}practiceIdx=+pt.value;setCarPos(pcar,practiceTrack().start);say(practiceTrack().hint);refreshAll();});
+  $('btnRun').addEventListener('click',run);
+  $('btnClear').addEventListener('click',function(){if(!busy)setProg([]);});
+  $('btnPrev').addEventListener('click',function(){if(!busy&&prevProg)setProg(withIds(prevProg));});
+  $('btnHome').addEventListener('click',goHome);
+  $('btnEdit').addEventListener('click',function(){editing=true;applyIdentity();$('inName').focus();});
+  $('btnJoin').addEventListener('click',function(){
+    if(!live||!uid)return;
+    let n=$('inName').value.trim().slice(0,16);if(!n)n='Rijder '+(10+Math.floor(Math.random()*90));
+    me.name=n;$('inName').value=n;store('br-name',n);store('br-veh',me.veh);store('br-col',me.col);
+    const first=!me.joined;me.joined=true;editing=false;
+    if(first){me.raceId=state.raceId;me.seq=0;me.runs=0;me.blocks=0;me.crashes=0;me.fin=false;me.ms=null;me.localStart=state.phase==='racing'?state.startedAt:Date.now();me.last={from:null,prog:[],to:null,fin:false,ms:null};}
+    ensureMyCar();
+    writeMe().then(function(ok){if(!ok){say('Meedoen lukte niet: er is geen verbinding met de raceserver. Probeer het zo opnieuw.');me.joined=false;if(mycar){cars.delete(uid);mycar=null;}refreshAll();}});
+    if(first){if(state.phase==='racing'){setProg([]);say('Je doet mee. De race is al bezig op '+raceTrack().name+': bouw je eerste reeks.');}else say('Je staat in de startopstelling. Oefen tot het startsein.');}
+    refreshAll();
+  });
+  $('tStart').addEventListener('click',function(){send({type:'teacher',cmd:'start',track:+$('tTrack').value||1});});
+  $('tStop').addEventListener('click',function(){send({type:'teacher',cmd:'stop'});});
+  let armed=0;
+  $('tClear').addEventListener('click',function(){
+    const b=$('tClear');
+    if(Date.now()-armed>4000){armed=Date.now();b.textContent='Zeker weten? Klik nog een keer';setTimeout(function(){b.textContent='Verwijder alle rijders';},4000);return;}
+    armed=0;b.textContent='Verwijder alle rijders';
+    send({type:'teacher',cmd:'clear'});
+  });
+  showQR();
+  $('pinBox').addEventListener('submit',function(e){e.preventDefault();pin=$('pinIn').value.trim();if(!pin)return;if(!send({type:'auth',pin:pin}))$('pinNote').textContent='Geen verbinding met de raceserver.';});
+  const n=store('br-name'),v=store('br-veh'),c=store('br-col');
+  if(n)$('inName').value=n.slice(0,16);
+  if(v&&VEH[v])me.veh=v;
+  if(c&&COLS.some(function(x){return x[0]===c;}))me.col=c;
+}
+
+readTheme();
+buildStatic();
+setCarPos(pcar,practiceTrack().start);
+setProg(withIds([{t:'fwd',n:3},{t:'right'},{t:'fwd',n:2}]));
+window.addEventListener('hashchange',route);
+route();setChip();
+if(window.ResizeObserver){const ro=new ResizeObserver(function(){kick();});ro.observe($('rCanvas'));ro.observe($('sCanvas'));}
+window.addEventListener('resize',kick);
+if(window.matchMedia)window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change',function(){readTheme();refreshAll();});
+new MutationObserver(function(){readTheme();refreshAll();}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(kick);
+setInterval(updateClocks,250);
+
+(function connect(){
+  uid=store('br-pid');
+  if(!uid||!/^[a-z0-9]{8,24}$/.test(uid)){uid=Math.random().toString(36).slice(2,10)+Math.random().toString(36).slice(2,10);store('br-pid',uid);}
+  try{pin=sessionStorage.getItem('br-pin')||'';}catch(e){}
+  let tries=0;
+  function emitPlayers(){
+    onPlayers({docs:Object.keys(serverPlayers).map(function(id){const v=serverPlayers[id];return {id:id,data:function(){return v;}};}),metadata:{fromCache:false}});
+  }
+  function retry(){tries++;setTimeout(open,Math.min(5000,800*tries));}
+  function open(){
+    try{ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws');}catch(e){retry();return;}
+    ws.onopen=function(){wsOpen=true;tries=0;send({type:'hello',pid:uid,pin:pin});};
+    ws.onmessage=function(ev){
+      let m;try{m=JSON.parse(ev.data);}catch(e){return;}
+      if(!m||typeof m!=='object')return;
+      if(typeof m.now==='number')offset=m.now-Date.now();
+      if(m.type==='init'){
+        connecting=false;live=true;canEdit=m.teacher===true;
+        if(typeof m.joinUrl==='string'&&/^https?:\/\//.test(m.joinUrl)&&m.joinUrl!==JOIN_URL){JOIN_URL=m.joinUrl;showQR();}
+        for(const k in serverPlayers)delete serverPlayers[k];
+        const ps=m.players||{};for(const id in ps)serverPlayers[id]=ps[id];
+        setChip();onState(cleanState(m.state));emitPlayers();
+      }else if(m.type==='state'){onState(cleanState(m.state));}
+      else if(m.type==='player'&&typeof m.id==='string'&&m.doc&&typeof m.doc==='object'){serverPlayers[m.id]=m.doc;emitPlayers();}
+      else if(m.type==='clear'){for(const k in serverPlayers)delete serverPlayers[k];emitPlayers();}
+      else if(m.type==='auth'){
+        canEdit=m.ok===true;
+        if(canEdit){try{sessionStorage.setItem('br-pin',pin);}catch(e){}$('pinNote').textContent='';}
+        else{pin='';$('pinNote').textContent='Deze code klopt niet.';}
+        refreshAll();
+      }
+    };
+    ws.onclose=function(){wsOpen=false;connecting=false;if(live){live=false;}setChip();refreshAll();retry();};
+    ws.onerror=function(){};
+  }
+  open();
+})();
+})();
+</script>
+</body>
+</html>
