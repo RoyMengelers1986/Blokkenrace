@@ -314,29 +314,31 @@ function exHerhaling(){
 }
 function exKeuze(){
   const steps=[],car={x:1,y:1,d:1};let t=0;
-  const red=function(){return t>=1&&t<=2;};
+  /* Het licht wisselt doorlopend: drie tellen rood, drie tellen groen, ook als niemand kijkt. */
+  const red=function(){return ((t+5)%6)<3;};
   const add=function(node,block,line,text){steps.push({node:node,block:block,line:line,text:text,car:{x:car.x,y:car.y,d:car.d},light:red()?'red':'green'});};
-  add('s',-1,-1,'Het programma begint. Halverwege de baan staat een stoplicht.');
+  add('s',-1,-1,'Het programma begint. Halverwege de baan staat een stoplicht dat steeds wisselt: drie tellen rood, drie tellen groen.');
   let guard=0;
-  while(car.x<5&&guard++<20){
+  while(car.x<5&&guard++<30){
     add('d1',0,0,'Eerste vraag: sta ik al op de finish? Nee. Dus de herhaling gaat door.');
-    const atLight=car.x+1===3;
-    if(atLight&&red()){
-      add('d2',1,1,'Tweede vraag: is het licht voor mij groen? Nee, het is rood. De computer neemt het pad bij "anders".');
-      t++;add('a2',4,4,'wacht. Het voertuig blijft staan en de tijd loopt één tel door.');
+    const lightAhead=car.x+1===3;
+    if(lightAhead&&red()){
+      add('d2',1,1,'Tweede vraag: staat er een rood licht vlak voor mij? Ja. De computer neemt het pad bij "dan".');
+      t++;add('a2',2,2,'wacht. Het voertuig blijft staan en de tijd loopt één tel door. Het stoplicht telt intussen gewoon verder.');
     }else{
-      add('d2',1,1,atLight?'Is het licht voor mij groen? Ja, het is groen geworden. De computer neemt het pad bij "dan".':'Is het licht voor mij groen? Er staat geen rood licht voor mij, dus ja.');
-      car.x++;t++;add('a1',2,2,'vooruit 1. Daarna loopt de pijl terug naar de eerste vraag.');
+      add('d2',1,1,lightAhead?'Staat er een rood licht vlak voor mij? Nee, het is groen geworden. De computer neemt het pad bij "anders".':
+        (car.x>=3?'Staat er een rood licht vlak voor mij? Nee. Het stoplicht staat nu achter mij. Welke kleur het daar heeft, doet er voor mij niet meer toe.':'Staat er een rood licht vlak voor mij? Nee, op het vakje voor mij staat geen stoplicht.'));
+      car.x++;t++;add('a1',4,4,'vooruit 1. Daarna loopt de pijl terug naar de eerste vraag.');
     }
   }
   add('d1',0,0,'Sta ik al op de finish? Ja. De herhaling stopt.');
-  add('e',-1,-1,'Klaar. Het programma wist vooraf niet hoe lang het licht rood zou blijven, en toch kwam het veilig aan.');
+  add('e',-1,-1,'Klaar. Het programma wist vooraf niet wanneer het licht rood zou zijn, en toch kwam het veilig aan.');
   return {
-    id:'keuze',name:'Keuze',intro:'Het programma kijkt steeds eerst naar het stoplicht en beslist dan pas wat het doet.',
-    blocks:[['loop',0,'zolang {nog niet bij finish}'],['logic',1,'als {licht voor je is groen} dan'],['move',2,'vooruit {1} vakje'],['else',1,'anders'],['move',2,'wacht']],
-    py:['while not bij_finish():','    if licht_groen():','        vooruit(1)','    else:','        wacht()'],
+    id:'keuze',name:'Keuze',intro:'Het stoplicht wisselt steeds van kleur. Het programma let alleen op een licht dat vlak vóór het voertuig staat.',
+    blocks:[['loop',0,'zolang {nog niet bij finish}'],['logic',1,'als {rood licht voor je} dan'],['move',2,'wacht'],['else',1,'anders'],['move',2,'vooruit {1} vakje']],
+    py:['while not bij_finish():','    if rood_licht():','        wacht()','    else:','        vooruit(1)'],
     track:{w:7,h:3,road:[[1,1],[2,1],[3,1],[4,1],[5,1]],start:[1,1],fin:[5,1],light:[3,1]},
-    flow:{h:470,nodes:[['s','pill',150,26,'Start'],['d1','dia',150,95,'Bij de finish?'],['d2','dia',150,195,'Licht groen?'],['a1','act',80,292,'vooruit 1'],['a2','act',220,292,'wacht'],['e','pill',150,438,'Einde']],
+    flow:{h:470,nodes:[['s','pill',150,26,'Start'],['d1','dia',150,95,'Bij de finish?'],['d2','dia',150,195,'Rood licht voor je?'],['a2','act',80,292,'wacht'],['a1','act',220,292,'vooruit 1'],['e','pill',150,438,'Einde']],
       edges:[['M150,44 L150,59'],['M150,129 L150,159','nee',164,143],['M80,195 L80,270','ja',66,232],['M220,195 L220,270','nee',238,232],['M80,312 L80,356 L16,356 L16,95 L78,95'],['M220,312 L220,356 L82,356'],['M220,95 L284,95 L284,438 L207,438','ja',252,85]]},
     steps:steps
   };

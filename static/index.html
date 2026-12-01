@@ -377,14 +377,14 @@ function send(o){if(ws&&wsOpen){try{ws.send(JSON.stringify(o));return true;}catc
 const TAB=Math.random().toString(36).slice(2,10);
 /*CORE*/
 const DX=[0,1,0,-1],DY=[-1,0,1,0];
-const CONDS=['ahead','left','right','fin','green'];
+const CONDS=['ahead','left','right','fin','red','green'];
 const RED=7,GREEN=6;
 const TRACK_DEFS=[
   {name:'Oefenbaan',w:8,h:5,s:[1,1,1],path:'F3 R F2 L F2',hint:'Rechtdoor, een bocht naar rechts en een bocht naar links.'},
   {name:'Bochtenbaan',w:14,h:9,s:[1,1,1],path:'F5 R F3 L F4 R F3 L F2',hint:'Tel de vakjes. Dit lukt met een gewone reeks.'},
   {name:'De Trap',w:15,h:8,s:[1,1,1],path:'F2 R F1 L F2 R F1 L F2 R F1 L F2 R F1 L F2 R F1 L F2',hint:'Zie je het patroon? Met herhaal ben je sneller klaar.'},
   {name:'Het Doolhof',w:15,h:9,s:[1,7,1],path:'F4 L F3 R F3 L F3 R F5 R F6',extra:[[8,4,1,2],[5,4,0,2]],hint:'Let op de doodlopende stukken. Probeer als en zolang.'},
-  {name:'Stoplichtbaan',w:15,h:6,s:[1,1,1],path:'F5 R F3 L F7',lights:[[4,1,0],[6,3,5],[10,4,10]],hint:'Rijd niet door rood. Gebruik: als het licht groen is vooruit, anders wacht.'}
+  {name:'Stoplichtbaan',w:15,h:6,s:[1,1,1],path:'F5 R F3 L F7',lights:[[4,1,0],[6,3,5],[10,4,10]],hint:'Rijd niet door rood. Gebruik: als rood licht voor je dan wacht, anders vooruit.'}
 ];
 function buildTrack(def){
   const g=[];for(let y=0;y<def.h;y++)g.push(new Array(def.w).fill(0));
@@ -503,7 +503,8 @@ function simulate(track,start,prog,tick0){
   const push=function(k,id){tr.push({k:k,x:x,y:y,d:d,id:id});if(tr.length>=LIMIT)over=true;};
   const cond=function(c){
     if(c==='fin')return !(x===track.fx&&y===track.fy);
-    if(c==='green'){const l=lightAt(track,x+DX[d],y+DY[d]);return !l||!isRed(l,t0+tr.length);}
+    /* 'red': er staat een licht op het vakje voor je en het is rood. 'green' is het omgekeerde, dus ook waar als er geen licht staat. */
+    if(c==='red'||c==='green'){const l=lightAt(track,x+DX[d],y+DY[d]),isR=!!l&&isRed(l,t0+tr.length);return c==='red'?isR:!isR;}
     const dd=c==='ahead'?d:(c==='left'?(d+3)%4:(d+1)%4);
     return isRoad(track,x+DX[dd],y+DY[dd]);
   };
@@ -538,8 +539,8 @@ const $=function(id){return document.getElementById(id);};
 const STEP=300;
 const reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const COLS=[['#E4572E','oranjerood'],['#2E86DE','blauw'],['#17A673','groen'],['#F2B134','geel'],['#8E5BD9','paars'],['#E0559B','roze'],['#14A3B8','turquoise'],['#8A96A3','zilver']];
-const COND_LABEL={ahead:'weg vooruit vrij',left:'weg links vrij',right:'weg rechts vrij',fin:'nog niet bij finish',green:'licht voor je is groen'};
-const COND_PY={ahead:'weg_vooruit()',left:'weg_links()',right:'weg_rechts()',fin:'not bij_finish()',green:'licht_groen()'};
+const COND_LABEL={ahead:'weg vooruit vrij',left:'weg links vrij',right:'weg rechts vrij',fin:'nog niet bij finish',red:'rood licht voor je',green:'geen rood licht voor je'};
+const COND_PY={ahead:'weg_vooruit()',left:'weg_links()',right:'weg_rechts()',fin:'not bij_finish()',red:'rood_licht()',green:'not rood_licht()'};
 const pageStart=Date.now();
 const CAT={wait:'cat-move',fwd:'cat-move',left:'cat-move',right:'cat-move',repeat:'cat-loop',while:'cat-loop',if:'cat-logic'};
 
@@ -969,7 +970,7 @@ function blockEl(b,list,i){
   else if(b.t==='wait')h.append(el('span',null,'wacht'));
   else if(b.t==='repeat')h.append(el('span',null,'herhaal'),stepper(b,2,9,'Keer'),el('span',null,'keer'));
   else if(b.t==='while')h.append(el('span',null,'zolang'),condSelect(b,CONDS));
-  else h.append(el('span',null,'als'),condSelect(b,['ahead','left','right','green']),el('span',null,'dan'));
+  else h.append(el('span',null,'als'),condSelect(b,['ahead','left','right','red','green']),el('span',null,'dan'));
   const del=el('button','del','×');del.type='button';del.setAttribute('aria-label','Verwijder dit blok');
   del.addEventListener('click',function(){removeBlock(list,i);});
   h.append(del);e.append(h);
