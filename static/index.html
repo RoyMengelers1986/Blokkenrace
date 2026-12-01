@@ -155,6 +155,20 @@ tr.self td{background:var(--panel2)}
   .chip{margin-left:0}
   .clock{font-size:1.8rem}
 }
+.sticky{display:flex;flex-direction:column;gap:14px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+@media (min-width:861px){.ride>.col:first-child{position:sticky;top:12px}}
+@media (max-width:860px){
+  .ride{display:flex;flex-direction:column;gap:14px}
+  .ride>.col{display:contents}
+  .sticky{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);gap:6px;padding:6px 0 8px;border-bottom:1px solid var(--line)}
+  #rCanvas{width:min(100%,calc(30vh*var(--ar,1.6)));margin:0 auto}
+  .sticky .stats{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .sticky .stats div{padding:3px 6px;border-bottom:0}
+  .sticky .stats dt{font-size:.6rem}
+  .sticky .stats dd{font-size:1.05rem}
+  .sticky .msg{font-size:.85rem;padding:6px 10px;min-height:0}
+}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -183,15 +197,17 @@ tr.self td{background:var(--panel2)}
           <label for="pTrack" class="muted">Oefen op</label>
           <select id="pTrack"></select>
         </div>
+        <div class="sticky">
         <canvas class="track" id="rCanvas" role="img" aria-label="De baan met jouw voertuig"></canvas>
         <dl class="stats">
           <div><dt>Reeks</dt><dd id="stRun">1</dd></div>
           <div><dt>Blokken</dt><dd id="stBlocks">0</dd></div>
-          <div><dt>Botsingen</dt><dd id="stCrash">0</dd></div>
+          <div><dt>Fouten</dt><dd id="stCrash">0</dd></div>
           <div><dt>Tijd</dt><dd id="stTime">0:00</dd></div>
           <div><dt>Positie</dt><dd id="stPos">-</dd></div>
         </dl>
         <p class="msg" id="rMsg" role="status" aria-live="polite">Voorbeeldreeks: druk op Uitvoeren en kijk wat je voertuig doet.</p>
+        </div>
       </div>
 
       <div class="col">
@@ -484,7 +500,7 @@ function pose(c,now){
 
 /* ---------- tekenen ---------- */
 function drawScene(cv,track,list,opt,now){
-  cv.style.aspectRatio=track.w+' / '+track.h;
+  cv.style.aspectRatio=track.w+' / '+track.h;cv.style.setProperty('--ar',String(track.w/track.h));
   const w=cv.clientWidth;if(!w)return;
   const ts=w/track.w,h=ts*track.h,dpr=Math.min(window.devicePixelRatio||1,2);
   const W=Math.round(w*dpr),H=Math.round(h*dpr);
