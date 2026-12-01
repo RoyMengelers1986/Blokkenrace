@@ -163,6 +163,7 @@ tr.moving td:first-child{box-shadow:inset 5px 0 0 var(--accent)}
   .clock{font-size:1.8rem}
 }
 .sticky{display:flex;flex-direction:column;gap:14px}
+.runrow{margin-top:10px}
 .slot.on{scroll-margin:130px 0 40px}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
 @media (min-width:861px){.ride>.col:first-child{position:sticky;top:12px}.paldock{position:sticky;top:0;z-index:4;background:var(--bg);padding:12px 0 10px}}
@@ -175,8 +176,12 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
   .paldock h3{display:none}
   .paldock .palette{margin-top:0!important;gap:5px}
   .paldock .pal{font-size:.86rem;padding:7px 9px}
-  main.wrap{padding-bottom:150px}
-  .slot.on{scroll-margin:calc(26vh + 150px) 0 170px}
+  .paldock{display:flex;flex-direction:column-reverse;gap:7px}
+  .runrow{margin-top:0;flex-wrap:nowrap}
+  .runrow .go{flex:1 1 auto;padding:9px 12px}
+  .runrow .btn{white-space:nowrap}
+  main.wrap{padding-bottom:205px}
+  .slot.on{scroll-margin:calc(26vh + 150px) 0 225px}
   .sticky .stats{grid-template-columns:repeat(5,minmax(0,1fr))}
   .sticky .stats div{padding:3px 6px;border-bottom:0}
   .sticky .stats dt{font-size:.6rem}
@@ -252,14 +257,16 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
         <div class="paldock">
           <h3>Blokken</h3>
           <div class="palette" id="palette" style="margin-top:8px"></div>
+          <div class="row runrow">
+            <button class="btn go" id="btnRun" type="button">Uitvoeren</button>
+            <button class="btn" id="btnClear" type="button">Reeks wissen</button>
+          </div>
         </div>
         <div>
           <h3>Jouw reeks</h3>
           <div class="ws" id="ws" style="margin-top:8px"></div>
         </div>
         <div class="row">
-          <button class="btn go" id="btnRun" type="button">Uitvoeren</button>
-          <button class="btn" id="btnClear" type="button">Reeks wissen</button>
           <button class="btn" id="btnPrev" type="button" disabled>Vorige reeks terughalen</button>
           <button class="btn" id="btnHome" type="button">Terug naar start</button>
         </div>
