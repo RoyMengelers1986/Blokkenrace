@@ -76,15 +76,24 @@ section{display:flex;flex-direction:column;gap:18px;padding-top:28px}
 .count{font-variant-numeric:tabular-nums;color:var(--muted);font-weight:600}
 
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0}
-.four{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr) minmax(0,1.1fr) minmax(0,1.1fr);gap:14px;align-items:start}
+.four{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1.1fr) minmax(0,1fr);gap:14px;align-items:start}
 .say{background:var(--panel);border:1px solid var(--line);border-left:6px solid var(--here);border-radius:10px;padding:12px 16px;font-size:1.08rem;min-height:3.4em}
 .say strong{font-weight:600}
 
-.blk{border-radius:8px;padding:7px 12px;font-weight:600;width:fit-content;position:relative;margin-bottom:6px;border:3px solid transparent}
-.blk.move{background:var(--move);color:var(--move-ink)}
-.blk.loop{background:var(--loop);color:var(--loop-ink)}
-.blk.logic{background:var(--logic);color:var(--logic-ink)}
-.blk.on{border-color:var(--ink);box-shadow:0 0 0 3px var(--here)}
+/* Dezelfde vorm als in de race: een geel of groen blok omsluit de blokken die erin horen. */
+.stack{padding:4px 2px 8px}
+.block{border-radius:8px;position:relative;width:fit-content;max-width:100%;margin-bottom:8px}
+.block::after{content:"";position:absolute;left:16px;bottom:-5px;width:22px;height:5px;border-radius:0 0 5px 5px;background:inherit;z-index:1}
+.block.move{background:var(--move);color:var(--move-ink)}
+.block.loop{background:var(--loop);color:var(--loop-ink)}
+.block.logic{background:var(--logic);color:var(--logic-ink)}
+.bhead{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:7px 12px;font-weight:600;border-radius:8px}
+.bhead .pill{background:rgba(255,255,255,.92);color:#16202A;border-radius:6px;padding:1px 8px;font-variant-numeric:tabular-nums}
+.bbody{background:var(--panel);margin:0 0 0 12px;padding:8px 8px 4px 8px;border-radius:8px 0 0 8px;min-width:150px}
+.block > .bbody:last-child{margin-bottom:10px}
+.block:has(> .bbody){padding-bottom:1px}
+.bbody > .block:last-child{margin-bottom:6px}
+.bhead.on{box-shadow:0 0 0 3px var(--ink),0 0 0 6px var(--here);position:relative;z-index:2}
 .code{background:var(--code-bg);color:var(--code-fg);font-family:var(--f-mono);font-size:.84rem;border-radius:10px;padding:12px;overflow-x:auto;white-space:pre;line-height:1.7}
 .code .ln{padding:0 6px;border-radius:4px;width:fit-content;min-width:100%}
 .code .ln.on{background:var(--code-run);box-shadow:inset 3px 0 0 var(--here)}
@@ -272,7 +281,7 @@ function exReeks(){
   add('e',-1,-1,'Er staan geen regels meer. Het programma is klaar.');
   return {
     id:'reeks',name:'Reeks',intro:'Drie opdrachten onder elkaar. Elke opdracht wordt precies één keer uitgevoerd.',
-    blocks:[['move',0,'vooruit 2 vakjes'],['move',0,'draai rechts'],['move',0,'vooruit 1 vakje']],
+    blocks:[['move',0,'vooruit {2} vakjes'],['move',0,'draai rechts'],['move',0,'vooruit {1} vakje']],
     py:['vooruit(2)','rechts()','vooruit(1)'],
     track:{w:5,h:4,road:[[1,1],[2,1],[3,1],[3,2]],start:[1,1],fin:[3,2]},
     flow:{h:320,nodes:[['s','pill',150,30,'Start'],['a1','act',150,95,'vooruit 2'],['a2','act',150,160,'draai rechts'],['a3','act',150,225,'vooruit 1'],['e','pill',150,290,'Einde']],
@@ -295,7 +304,7 @@ function exHerhaling(){
   add('e',-1,-1,'Klaar. Vier blokken in een herhaling doen het werk van twaalf losse blokken.');
   return {
     id:'herhaling',name:'Herhaling',intro:'Dezelfde vier opdrachten, drie keer achter elkaar. Let op de pijl die terugloopt.',
-    blocks:[['loop',0,'herhaal 3 keer'],['move',1,'vooruit 1 vakje'],['move',1,'draai rechts'],['move',1,'vooruit 1 vakje'],['move',1,'draai links']],
+    blocks:[['loop',0,'herhaal {3} keer'],['move',1,'vooruit {1} vakje'],['move',1,'draai rechts'],['move',1,'vooruit {1} vakje'],['move',1,'draai links']],
     py:['for _ in range(3):','    vooruit(1)','    rechts()','    vooruit(1)','    links()'],
     track:{w:6,h:6,road:[[1,1],[2,1],[2,2],[3,2],[3,3],[4,3],[4,4]],start:[1,1],fin:[4,4]},
     flow:{h:470,nodes:[['s','pill',150,28,'Start'],['d','dia',150,100,'Al 3 keer gedaan?'],['a1','act',150,180,'vooruit 1'],['a2','act',150,240,'draai rechts'],['a3','act',150,300,'vooruit 1'],['a4','act',150,360,'draai links'],['e','pill',150,438,'Einde']],
@@ -324,7 +333,7 @@ function exKeuze(){
   add('e',-1,-1,'Klaar. Het programma wist vooraf niet hoe lang het licht rood zou blijven, en toch kwam het veilig aan.');
   return {
     id:'keuze',name:'Keuze',intro:'Het programma kijkt steeds eerst naar het stoplicht en beslist dan pas wat het doet.',
-    blocks:[['loop',0,'zolang nog niet bij finish'],['logic',1,'als licht voor je is groen dan'],['move',2,'vooruit 1 vakje'],['logic',1,'anders'],['move',2,'wacht']],
+    blocks:[['loop',0,'zolang {nog niet bij finish}'],['logic',1,'als {licht voor je is groen} dan'],['move',2,'vooruit {1} vakje'],['else',1,'anders'],['move',2,'wacht']],
     py:['while not bij_finish():','    if licht_groen():','        vooruit(1)','    else:','        wacht()'],
     track:{w:7,h:3,road:[[1,1],[2,1],[3,1],[4,1],[5,1]],start:[1,1],fin:[5,1],light:[3,1]},
     flow:{h:470,nodes:[['s','pill',150,26,'Start'],['d1','dia',150,95,'Bij de finish?'],['d2','dia',150,195,'Licht groen?'],['a1','act',80,292,'vooruit 1'],['a2','act',220,292,'wacht'],['e','pill',150,438,'Einde']],
@@ -377,11 +386,30 @@ function buildTrack(t){
   s.append(car);
   return s;
 }
+function blockLabel(host,label){
+  label.split(/(\{[^}]*\})/).forEach(function(part){
+    if(!part)return;
+    if(part[0]==='{')host.append(el('span','pill',part.slice(1,-1)));else host.append(document.createTextNode(part));
+  });
+}
+/* Bouwt van de platte lijst [soort, inspringing, tekst] geneste blokken, zoals in de race. */
+function buildBlocks(list){
+  const root=el('div','stack'),open=[{ind:-1,host:root,last:null}];
+  list.forEach(function(b,k){
+    while(open.length>1&&open[open.length-1].ind>=b[1])open.pop();
+    const top=open[open.length-1],head=el('div','bhead');head.dataset.k=k;blockLabel(head,b[2]);
+    if(b[0]==='else'&&top.last){const body=el('div','bbody');top.last.append(head,body);open.push({ind:b[1],host:body,last:null});return;}
+    const blk=el('div','block '+b[0]);blk.append(head);top.host.append(blk);top.last=blk;
+    const next=list[k+1];
+    if(next&&next[1]>b[1]){const body=el('div','bbody');blk.append(body);open.push({ind:b[1],host:body,last:null});}
+  });
+  return root;
+}
 function loadExample(i){
   ex=EX[i];pi=0;stopPlay();
   document.querySelectorAll('#exPick button').forEach(function(b,k){b.setAttribute('aria-pressed',String(k===i));});
   const bl=$('pBlocks');bl.textContent='';
-  ex.blocks.forEach(function(b,k){const d=el('div','blk '+b[0],b[2]);d.style.marginLeft=(b[1]*18)+'px';d.dataset.k=k;bl.append(d);});
+  bl.append(buildBlocks(ex.blocks));
   const co=$('pCode');co.textContent='';
   ex.py.forEach(function(l,k){const d=el('div','ln',l);d.dataset.k=k;co.append(d);});
   const fl=$('pFlow');fl.textContent='';fl.append(buildFlow(ex.flow));
@@ -391,7 +419,7 @@ function loadExample(i){
 }
 function showStep(){
   const s=ex.steps[pi];
-  document.querySelectorAll('#pBlocks .blk').forEach(function(d){d.classList.toggle('on',+d.dataset.k===s.block);});
+  document.querySelectorAll('#pBlocks .bhead').forEach(function(d){d.classList.toggle('on',+d.dataset.k===s.block);});
   document.querySelectorAll('#pCode .ln').forEach(function(d){d.classList.toggle('on',+d.dataset.k===s.line);});
   document.querySelectorAll('#pFlow .node').forEach(function(n){n.classList.toggle('on',n.dataset.n===s.node);});
   const car=$('pCar');if(car)car.style.transform='translate('+((s.car.x+.5)*40)+'px,'+((s.car.y+.5)*40)+'px) rotate('+(s.car.d*90)+'deg)';
