@@ -135,6 +135,8 @@ input[type=text]{width:100%;max-width:260px}
 #qr img,#qr canvas{display:block;max-width:100%;height:auto}
 .qrtext{display:flex;flex-direction:column;gap:8px;flex:1 1 220px;min-width:0}
 .url{font-family:var(--f-mono);font-size:.9rem;overflow-wrap:anywhere;user-select:all}
+.check{display:flex;align-items:center;gap:10px;line-height:1.25;cursor:pointer}
+.check input{width:22px;height:22px;flex:none;accent-color:var(--accent)}
 .lobbynote{background:var(--panel);border:1px dashed var(--line);border-radius:10px;padding:18px;color:var(--muted)}
 .tablewrap{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px}
 table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
@@ -272,7 +274,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
           <div class="ws" id="ws" style="margin-top:8px"></div>
         </div>
         <div class="row">
-          <button class="btn" id="btnPrev" type="button" disabled>Vorige reeks terughalen</button>
+          <button class="btn" id="btnPrev" type="button" disabled>Ongedaan maken</button>
           <button class="btn" id="btnHome" type="button">Terug naar start</button>
         </div>
         <div>
@@ -294,6 +296,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
         <label class="lbl" for="tTrack">Baan voor de race</label>
         <select id="tTrack"></select>
       </div>
+      <label class="check" for="tRnd"><input type="checkbox" id="tRnd"> <span><strong>Maak willekeurig</strong><br><span class="muted">Zelfde soort baan, elke race een andere vorm.</span></span></label>
       <button class="btn go" id="tStart" type="button">Start de race</button>
       <button class="btn" id="tStop" type="button">Stop en terug naar de startopstelling</button>
       <button class="btn" id="tClear" type="button">Verwijder alle rijders</button>
@@ -372,15 +375,16 @@ function buildTrack(def){
   return {name:def.name,hint:def.hint,w:def.w,h:def.h,g:g,start:{x:def.s[0],y:def.s[1],d:def.s[2]},fx:fx,fy:fy,lights:(def.lights||[]).map(function(l){return {x:l[0],y:l[1],off:l[2]};}),dist:dist,maxd:dist[def.s[1]][def.s[0]]};
 }
 const TRACKS=TRACK_DEFS.map(buildTrack);
-/* Willekeurige, eenvoudige baan. Dezelfde seed geeft op elk apparaat dezelfde baan. */
+/* Willekeurige banen per soort. Dezelfde seed geeft op elk apparaat dezelfde baan.
+   Alle varianten blijven klein genoeg om uit het hoofd te tellen. */
 function rng(seed){let a=seed>>>0;return function(){a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return ((t^(t>>>14))>>>0)/4294967296;};}
-function randomDef(seed){
+function randomPath(seed,minSeg,maxSeg,minTot,maxTot){
   const W=15,H=9;
   for(let attempt=0;attempt<400;attempt++){
     const r=rng(((seed|0)*31+attempt*7919+1)|0);
     const used={};
     let x=1,y=1+Math.floor(r()*(H-2)),d=1,total=0,ok=true;
-    const sx=x,sy=y,toks=[];used[x+','+y]=1;
+    const sx=x,sy=y,toks=[],cells=[],corners=[];used[x+','+y]=1;
     const free=function(nx,ny,px,py){
       if(nx<1||ny<1||nx>W-2||ny>H-2||used[nx+','+ny])return false;
       for(let k=0;k<4;k++){const ax=nx+DX[k],ay=ny+DY[k];if(used[ax+','+ay]&&!(ax===px&&ay===py))return false;}
@@ -388,18 +392,63 @@ function randomDef(seed){
     };
     const reach=function(nd,want){let cx=x,cy=y,n=0;while(n<want&&free(cx+DX[nd],cy+DY[nd],cx,cy)){cx+=DX[nd];cy+=DY[nd];n++;used[cx+','+cy]=2;}
       for(const k in used)if(used[k]===2)delete used[k];return n;};
-    const carve=function(nd,len){for(let i=0;i<len;i++){x+=DX[nd];y+=DY[nd];used[x+','+y]=1;}d=nd;toks.push('F'+len);total+=len;};
-    const segs=4+Math.floor(r()*3);
+    const carve=function(nd,len){for(let i=0;i<len;i++){x+=DX[nd];y+=DY[nd];used[x+','+y]=1;cells.push({x:x,y:y,straight:i<len-1});}d=nd;toks.push('F'+len);total+=len;};
+    const segs=minSeg+Math.floor(r()*(maxSeg-minSeg+1));
     for(let s=0;s<segs&&ok;s++){
       const want=2+Math.floor(r()*4);
       if(s===0){const n=reach(d,want);if(n>=2)carve(d,n);else ok=false;continue;}
       const turns=r()<.5?['L','R']:['R','L'];let done=false;
-      for(const t of turns){const nd=t==='R'?(d+1)%4:(d+3)%4,n=reach(nd,want);if(n>=2){toks.push(t);carve(nd,n);done=true;break;}}
+      for(const t of turns){const nd=t==='R'?(d+1)%4:(d+3)%4,n=reach(nd,want);if(n>=2){corners.push({x:x,y:y,d:d});toks.push(t);carve(nd,n);done=true;break;}}
       if(!done)ok=false;
     }
-    if(ok&&total>=12&&total<=24)return {name:'Verrassingsbaan',w:W,h:H,s:[sx,sy,1],path:toks.join(' '),hint:'Deze baan is voor iedereen nieuw. Tel de vakjes en let op de bochten.'};
+    if(ok&&total>=minTot&&total<=maxTot)return {w:W,h:H,s:[sx,sy,1],path:toks.join(' '),cells:cells,corners:corners,used:used,free:free,r:r};
   }
-  return Object.assign({},TRACK_DEFS[1],{name:'Verrassingsbaan'});
+  return null;
+}
+/* Schudden met de eigen generator: sorteren met een willekeurige vergelijking verschilt per browser. */
+function shuffle(a,r){for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1)),t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function randomDef(seed,kind){
+  const base=TRACK_DEFS[kind]||TRACK_DEFS[1];
+  const out=function(o){return Object.assign({name:base.name+' (verrassing)',hint:base.hint},o);};
+  if(kind===2){
+    /* Trap: hetzelfde stapje een aantal keer, zodat herhaal loont. */
+    const r=rng(((seed|0)*31+17)|0),down=r()<.5,n=3+Math.floor(r()*3);
+    const b=1+Math.floor(r()*Math.min(2,Math.floor(6/n))),tail=1+Math.floor(r()*2);
+    const a=1+Math.floor(r()*Math.min(3,Math.floor((11-tail)/n)));
+    const toks=[];for(let i=0;i<n;i++)toks.push('F'+a,down?'R':'L','F'+b,down?'L':'R');
+    toks.push('F'+tail);
+    return out({w:15,h:9,s:[1,down?1:7,1],path:toks.join(' ')});
+  }
+  if(kind===3){
+    /* Doolhof: een korte route met een paar doodlopende stukjes voorbij een bocht. */
+    for(let k=0;k<6;k++){
+      const p=randomPath((seed|0)+k*101,4,5,12,20);if(!p)continue;
+      const extra=[],order=shuffle(p.corners.slice(),p.r);
+      for(const c of order){
+        if(extra.length>=3)break;
+        const want=1+Math.floor(p.r()*2);let cx=c.x,cy=c.y,n=0;
+        while(n<want&&p.free(cx+DX[c.d],cy+DY[c.d],cx,cy)){cx+=DX[c.d];cy+=DY[c.d];p.used[cx+','+cy]=1;n++;}
+        if(n)extra.push([c.x,c.y,c.d,n]);
+      }
+      if(extra.length>=2)return out({w:p.w,h:p.h,s:p.s,path:p.path,extra:extra});
+    }
+    return base;
+  }
+  if(kind===4){
+    /* Stoplichtbaan: een korte route met twee of drie lichten op een recht stuk. */
+    for(let k=0;k<6;k++){
+      const p=randomPath((seed|0)+k*101,3,4,10,16);if(!p)continue;
+      const cand=[];p.cells.forEach(function(c,i){if(c.straight&&i>=1)cand.push(i);});
+      shuffle(cand,p.r);
+      const pick=[],max=2+Math.floor(p.r()*2);
+      for(const i of cand){if(pick.length>=max)break;if(pick.every(function(j){return Math.abs(i-j)>=3;}))pick.push(i);}
+      if(pick.length>=2)return out({w:p.w,h:p.h,s:p.s,path:p.path,lights:pick.map(function(i){return [p.cells[i].x,p.cells[i].y,Math.floor(p.r()*13)];})});
+    }
+    return base;
+  }
+  /* Bochtenbaan: vier tot zes rechte stukken. */
+  const p=randomPath(seed,4,6,12,24);
+  return p?out({w:p.w,h:p.h,s:p.s,path:p.path}):base;
 }
 function isRoad(t,x,y){return y>=0&&y<t.h&&x>=0&&x<t.w&&t.g[y][x]===1;}
 function lightAt(t,x,y){for(const l of t.lights)if(l.x===x&&l.y===y)return l;return null;}
@@ -408,7 +457,7 @@ function cleanProg(list,depth,cnt){
   const out=[];if(!Array.isArray(list)||depth>5)return out;
   for(const b of list){
     if(!b||typeof b!=='object')continue;
-    if(++cnt.n>60)break;
+    if(++cnt.n>150)break;
     const n=Math.min(9,Math.max(1,(b.n|0)||1));
     const c=CONDS.indexOf(b.c)>=0?b.c:'ahead';
     if(b.t==='fwd')out.push({t:'fwd',n:n});
@@ -510,20 +559,45 @@ let mycar=null;
 const me={joined:false,name:'',veh:'auto',col:COLS[0][0],raceId:null,runs:0,blocks:0,crashes:0,fin:false,ms:null,seq:0,localStart:0,wroteAt:0,
   last:{from:null,prog:[],to:null,fin:false,ms:null}};
 let practiceIdx=0;
-let prog=[],cursor={list:prog,idx:0},nextId=1,busy=false,prevProg=null,practiceRuns=0,practiceBlocks=0,practiceCrashes=0;
+let prog=[],cursor={list:prog,idx:0},nextId=1,busy=false,journey=[],practiceRuns=0,practiceCrashes=0;
 let chain=Promise.resolve();
+/* Registratie: 'journey' bevat alle reeksen die sinds de start goed zijn gereden; 'undoStack' de eerdere standen van de werkplaats. */
+const undoStack=[];
+function snapshot(){return JSON.stringify(cleanProg(prog,0,{n:0}));}
+function pushUndo(){const s=snapshot();if(undoStack[undoStack.length-1]!==s)undoStack.push(s);if(undoStack.length>60)undoStack.shift();}
+function undo(){
+  if(busy||!undoStack.length)return;
+  let list=[];try{list=cleanProg(JSON.parse(undoStack.pop()),0,{n:0});}catch(e){}
+  setProg(withIds(list));
+}
+function journeyBlocks(){let n=0;for(const j of journey)n+=countBlocks(j);return n;}
+function saveJourney(){store('br-journey',JSON.stringify({r:racingMe()?me.raceId:'',j:journey}));}
+function loadJourney(raceId){
+  try{const o=JSON.parse(store('br-journey')||'null');if(o&&o.r===raceId&&Array.isArray(o.j))return o.j.slice(0,40).map(function(x){return cleanProg(x,0,{n:0});}).filter(function(x){return x.length;});}catch(e){}
+  return [];
+}
+function resetRoute(){journey=[];undoStack.length=0;saveJourney();}
+/* Zet alles wat sinds de start is gereden, plus 'extra', als een reeks in de werkplaats. */
+function routeToWorkspace(extra){
+  const route=[];for(const j of journey)for(const b of j)route.push(b);
+  for(const b of extra)route.push(b);
+  journey=[];undoStack.length=0;saveJourney();
+  setProg(withIds(route));
+}
 let view='rijden';
 
 function makeCar(o){return Object.assign({uid:'',name:'',veh:'auto',col:COLS[0][0],x:1,y:1,d:1,path:null,pi:0,pt:0,onStep:null,onDone:null,fin:false,ms:null,runs:0,crashes:0,seq:-1,raceKey:null,doc:null,at:0,movedAt:0,flash:null,trail0:null},o||{});}
 const pcar=makeCar({uid:'practice',name:'jij'});
 function setCarPos(c,s){c.x=s.x;c.y=s.y;c.d=s.d;c.path=null;}
-let rndCache={seed:null,track:null};
+let rndCache={key:null,track:null};
 function raceTrack(){
-  if(state.track===TRACKS.length){
-    if(rndCache.seed!==state.seed)rndCache={seed:state.seed,track:buildTrack(randomDef(state.seed))};
+  const k=TRACKS[state.track]?state.track:1;
+  if(state.rnd){
+    const key=k+':'+state.seed;
+    if(rndCache.key!==key)rndCache={key:key,track:buildTrack(randomDef(state.seed,k))};
     return rndCache.track;
   }
-  return TRACKS[state.track]||TRACKS[1];
+  return TRACKS[k];
 }
 function practiceTrack(){return TRACKS[practiceIdx];}
 function racingMe(){return live&&me.joined&&state.phase==='racing';}
@@ -706,13 +780,14 @@ function setProg(list){prog=list;cursor={list:prog,idx:prog.length};renderWS();}
 function say(t){$('rMsg').textContent=t;}
 function insert(kind){
   if(busy)return;
-  if(countBlocks(prog)>=40){say('Een reeks heeft maximaal 40 blokken. Voer deze reeks eerst uit.');return;}
+  if(countBlocks(prog)>=80){say('Een reeks heeft maximaal 80 blokken. Voer deze reeks eerst uit.');return;}
   if(depthOf(cursor.list,prog,0)<0)cursor={list:prog,idx:prog.length};
+  pushUndo();
   let b;
   if(kind==='fwd')b={t:'fwd',n:1};
   else if(kind==='left'||kind==='right'||kind==='wait')b={t:kind};
   else{
-    if(depthOf(cursor.list,prog,0)>=4){say('Dieper in elkaar zetten kan niet. Zet dit blok een niveau hoger.');return;}
+    if(depthOf(cursor.list,prog,0)>=4){undoStack.pop();say('Dieper in elkaar zetten kan niet. Zet dit blok een niveau hoger.');return;}
     if(kind==='repeat')b={t:'repeat',n:3,body:[]};
     else if(kind==='while')b={t:'while',c:'ahead',body:[]};
     else if(kind==='if')b={t:'if',c:'ahead',body:[]};
@@ -726,6 +801,7 @@ function insert(kind){
 }
 function removeBlock(list,i){
   if(busy)return;
+  pushUndo();
   list.splice(i,1);
   if(depthOf(cursor.list,prog,0)<0)cursor={list:prog,idx:prog.length};
   else if(cursor.list===list&&cursor.idx>i)cursor.idx--;
@@ -743,14 +819,14 @@ function stepper(b,min,max,what){
   const minus=el('button',null,'−');minus.type='button';minus.setAttribute('aria-label',what+' minder');
   const val=el('span',null,String(b.n));
   const plus=el('button',null,'+');plus.type='button';plus.setAttribute('aria-label',what+' meer');
-  minus.addEventListener('click',function(){if(busy)return;if(b.n>min){b.n--;val.textContent=String(b.n);renderPy();}});
-  plus.addEventListener('click',function(){if(busy)return;if(b.n<max){b.n++;val.textContent=String(b.n);renderPy();}});
+  minus.addEventListener('click',function(){if(busy)return;if(b.n>min){pushUndo();b.n--;val.textContent=String(b.n);renderPy();updateUI();}});
+  plus.addEventListener('click',function(){if(busy)return;if(b.n<max){pushUndo();b.n++;val.textContent=String(b.n);renderPy();updateUI();}});
   s.append(minus,val,plus);return s;
 }
 function condSelect(b,keys){
   const s=el('select');s.id='cond'+b.id;s.setAttribute('aria-label','Voorwaarde');
   for(const k of keys){const o=el('option',null,COND_LABEL[k]);o.value=k;if(b.c===k)o.selected=true;s.append(o);}
-  s.addEventListener('change',function(){b.c=s.value;renderPy();});
+  s.addEventListener('change',function(){const nv=s.value;pushUndo();b.c=nv;renderPy();updateUI();});
   return s;
 }
 function blockEl(b,list,i){
@@ -783,7 +859,7 @@ function renderWS(focus){
 function renderPy(){
   const host=$('py');host.textContent='';
   const lines=[];
-  (function walk(list,ind,nested){
+  const walk=function(list,ind,nested){
     if(!list.length){if(nested)lines.push([ind+'pass',null,false]);return;}
     for(const b of list){
       if(b.t==='fwd')lines.push([ind+'vooruit('+b.n+')',b.id]);
@@ -794,8 +870,15 @@ function renderPy(){
       else if(b.t==='while'){lines.push([ind+'while '+COND_PY[b.c]+':',b.id]);walk(b.body,ind+'    ',true);}
       else{lines.push([ind+'if '+COND_PY[b.c]+':',b.id]);walk(b.body,ind+'    ',true);if(b.else){lines.push([ind+'else:',b.id]);walk(b.else,ind+'    ',true);}}
     }
-  })(prog,'',false);
-  if(!lines.length)lines.push(['# je reeks is nog leeg',null,true]);
+  };
+  if(journey.length){
+    lines.push(['# al gereden sinds de start',null]);
+    for(const j of journey)walk(j,'',false);
+    lines.push(['# jouw reeks nu',null]);
+  }
+  const before=lines.length;
+  walk(prog,'',false);
+  if(lines.length===before)lines.push([journey.length?'# nog leeg':'# je reeks is nog leeg',null,true]);
   for(const l of lines){const d=el('div','ln'+(l[1]==null?' dim':''),l[0]);if(l[1]!=null)d.dataset.id=l[1];host.append(d);}
 }
 function highlight(id){
@@ -828,10 +911,10 @@ function run(){
   busy=true;updateUI();
   let wp=Promise.resolve(true),ms=null;
   if(racing){
-    me.seq++;me.runs++;me.blocks+=n;if(sim.crashed)me.crashes++;
+    me.seq++;me.runs++;me.blocks=journeyBlocks()+n;if(sim.crashed)me.crashes++;
     if(sim.fin)ms=Math.max(0,snow()-me.localStart)+sim.trace.length*STEP;
     wp=writeMe({from:from,prog:cleanProg(prog,0,{n:0}),to:sim.crashed?{x:track.start.x,y:track.start.y,d:track.start.d}:sim.end,fin:sim.fin,ms:ms,t0:t0});
-  }else{practiceRuns++;practiceBlocks+=n;if(sim.crashed)practiceCrashes++;}
+  }else{practiceRuns++;if(sim.crashed)practiceCrashes++;}
   const raceAtStart=state.raceId;
   const anim=new Promise(function(res){startAnim(car,from,sim.trace,function(s){highlight(s.id);},res);});
   Promise.all([anim,wp]).then(function(r){
@@ -839,17 +922,18 @@ function run(){
     if(racing&&(state.raceId!==raceAtStart||state.phase!=='racing')){updateUI();return;}
     if(sim.crashed){setCarPos(car,track.start);kick();}
     if(racing){me.fin=sim.fin;me.ms=ms;syncMyCar();if(mycar){if(sim.crashed)mycar.flash={x:sim.end.x,y:sim.end.y,at:Date.now()};announce(mycar,sim,ms);}}
-    prevProg=cleanProg(prog,0,{n:0});
+    const done=cleanProg(prog,0,{n:0});
     let t;
     if(sim.fin)t=racing?'Finish! Je tijd is '+fmt(ms)+' in '+me.runs+(me.runs===1?' reeks.':' reeksen.'):'Finish! Dat was de oefenbaan. Zet je voertuig terug naar de start om het korter te proberen.';
-    else if(sim.red)t='Door rood gereden. Je begint opnieuw bij de start. Je reeks staat er nog: pas hem aan zodat hij wacht tot het licht groen is.';
-    else if(sim.crashed)t='Gebotst tegen de berm. Je begint opnieuw bij de start. Je reeks staat er nog: zoek de fout en pas hem aan.';
+    else if(sim.red)t='Door rood gereden. Je begint opnieuw bij de start. Je hele route sinds de start staat in je reeks: pas hem aan zodat hij wacht tot het licht groen is.';
+    else if(sim.crashed)t='Gebotst tegen de berm. Je begint opnieuw bij de start. Je hele route sinds de start staat in je reeks: zoek de fout en pas hem aan.';
     else if(sim.over)t='Gestopt na 300 stappen. Zit er een lus in die nooit eindigt?';
     else if(!sim.trace.length)t='Deze reeks liet je voertuig niet bewegen. Controleer de voorwaarden in je blokken.';
     else t='Reeks uitgevoerd. Bouw de volgende reeks vanaf waar je nu staat.';
     if(racing&&r[1]===false)t+=' Let op: deze zet is niet gedeeld met het grote scherm.';
     say(t);
-    if(sim.crashed)renderWS();else setProg([]);
+    if(sim.crashed)routeToWorkspace(done);
+    else{if(sim.trace.length&&!sim.fin)journey.push(done);if(sim.fin)journey=[];undoStack.length=0;saveJourney();setProg([]);}
     renderBoard();
   });
 }
@@ -859,8 +943,9 @@ function goHome(){
     if(me.fin)return;
     const s=raceTrack().start;me.seq++;setCarPos(mycar,s);
     writeMe({from:{x:s.x,y:s.y,d:s.d},prog:[],to:{x:s.x,y:s.y,d:s.d},fin:false,ms:null,t0:0});
-    say('Je staat weer op de start. De tijd loopt door.');
-  }else{setCarPos(pcar,practiceTrack().start);say('Je staat weer op de start van de oefenbaan.');}
+    say(journey.length?'Je staat weer op de start. Je route tot nu toe staat in je reeks. De tijd loopt door.':'Je staat weer op de start. De tijd loopt door.');
+  }else{setCarPos(pcar,practiceTrack().start);say(journey.length?'Je staat weer op de start. Je route tot nu toe staat in je reeks.':'Je staat weer op de start van de oefenbaan.');}
+  if(journey.length)routeToWorkspace(cleanProg(prog,0,{n:0}));
   kick();renderBoard();updateUI();
 }
 
@@ -876,7 +961,7 @@ function cleanPlayer(v){
 }
 function cleanState(v){
   v=v||{};
-  return {phase:v.phase==='racing'?'racing':'lobby',raceId:String(v.raceId||'r0').slice(0,24),track:Math.min(TRACKS.length,Math.max(1,v.track|0||1)),seed:v.seed|0,startedAt:typeof v.startedAt==='number'?v.startedAt:Date.now()};
+  return {phase:v.phase==='racing'?'racing':'lobby',raceId:String(v.raceId||'r0').slice(0,24),track:Math.min(TRACKS.length-1,Math.max(1,v.track|0||1)),rnd:v.rnd===true,seed:v.seed|0,startedAt:typeof v.startedAt==='number'?v.startedAt:Date.now()};
 }
 function applyDoc(c){
   const tr=raceTrack(),p=c.doc;if(!p)return;
@@ -907,6 +992,7 @@ function trySync(){
     me.raceId=state.raceId;me.seq=ownDoc.seq;me.runs=ownDoc.runs;me.crashes=ownDoc.crashes;me.fin=ownDoc.fin;me.ms=ownDoc.ms;me.localStart=state.startedAt;
     const pos=validPos(raceTrack(),ownDoc.to);setCarPos(mycar,pos);
     me.last={from:ownDoc.from||null,prog:ownDoc.prog,to:pos,fin:ownDoc.fin,ms:ownDoc.ms};
+    journey=me.fin?[]:loadJourney(state.raceId);undoStack.length=0;
     setProg([]);say(me.fin?'Je bent al over de finish.':'Je doet weer mee. Bouw je volgende reeks.');
   }
   syncMyCar();applyIdentity();
@@ -920,11 +1006,14 @@ function onState(s){
     me.last={from:null,prog:[],to:null,fin:false,ms:null};
     me.localStart=s.startedAt;
     if(mycar){setCarPos(mycar,raceTrack().start);syncMyCar();}
+    /* Alleen wissen bij een start die we zelf zien; na herladen wordt de bewaarde route juist teruggelezen. */
+    if(had)resetRoute();else{journey=[];undoStack.length=0;}
     if(had&&me.joined&&!busy){setProg([]);say('De race is begonnen op '+raceTrack().name+'. Bouw je eerste reeks.');}
   }
   if(!racing&&had&&prev.phase==='racing'){
     if(mycar)setCarPos(mycar,raceTrack().start);
     setCarPos(pcar,practiceTrack().start);
+    resetRoute();renderPy();
     say('De race is gestopt. Je kunt weer oefenen tot de volgende start.');
   }
   cars.forEach(function(c){if(c!==mycar){c.raceKey=null;c.seq=-1;applyDoc(c);}});
@@ -1018,7 +1107,7 @@ function renderScreen(){
   }
   renderFeed();
   $('teacher').hidden=!(live&&canEdit);$('pinBox').hidden=!(live&&!canEdit);
-  $('tStart').disabled=!lobby;$('tTrack').disabled=!lobby;$('tStop').disabled=lobby;
+  $('tStart').disabled=!lobby;$('tTrack').disabled=!lobby;$('tRnd').disabled=!lobby;$('tStop').disabled=lobby;
 }
 function applyIdentity(){
   pcar.veh=me.veh;pcar.col=me.col;
@@ -1038,7 +1127,7 @@ function applyIdentity(){
 }
 function joinNow(){
   const first=!me.joined;me.joined=true;
-  if(first){me.raceId=state.raceId;me.seq=0;me.runs=0;me.blocks=0;me.crashes=0;me.fin=false;me.ms=null;me.localStart=state.phase==='racing'?state.startedAt:Date.now();me.last={from:null,prog:[],to:null,fin:false,ms:null};}
+  if(first){resetRoute();me.raceId=state.raceId;me.seq=0;me.runs=0;me.blocks=0;me.crashes=0;me.fin=false;me.ms=null;me.localStart=state.phase==='racing'?state.startedAt:Date.now();me.last={from:null,prog:[],to:null,fin:false,ms:null};}
   ensureMyCar();
   writeMe().then(function(ok){if(!ok){say('Meedoen lukte niet: er is geen verbinding met de raceserver. Probeer het zo opnieuw.');me.joined=false;if(mycar){cars.delete(uid);mycar=null;}refreshAll();}});
   if(first){if(state.phase==='racing'){setProg([]);say('Je doet mee. De race is al bezig op '+raceTrack().name+': bouw je eerste reeks.');}else say('Je staat in de startopstelling. Oefen tot het startsein.');}
@@ -1053,11 +1142,11 @@ function updateUI(){
   $('rHint').textContent=hint;
   $('practicePick').hidden=live||connecting;
   $('stRun').textContent=String((racing?me.runs:practiceRuns)+1);
-  $('stBlocks').textContent=String((racing?me.blocks:practiceBlocks)+countBlocks(prog));
+  $('stBlocks').textContent=String(journeyBlocks()+countBlocks(prog));
   $('stCrash').textContent=String(racing?me.crashes:practiceCrashes);
   $('btnRun').disabled=busy||!prog.length||(racing&&me.fin);
   $('btnClear').disabled=busy||!prog.length;
-  $('btnPrev').disabled=busy||!prevProg||!prevProg.length;
+  $('btnPrev').disabled=busy||!undoStack.length;
   $('btnHome').disabled=busy||(racing&&me.fin);
   document.querySelectorAll('.pal').forEach(function(b){b.disabled=busy;});
 }
@@ -1100,11 +1189,10 @@ function buildStatic(){
     b.addEventListener('click',function(){me.col=c[0];applyIdentity();});cl.append(b);});
   const pt=$('pTrack'),tt=$('tTrack');
   TRACKS.forEach(function(t,i){const o=el('option',null,t.name);o.value=String(i);pt.append(o);if(i>0){const o2=el('option',null,t.name);o2.value=String(i);tt.append(o2);}});
-  {const o3=el('option',null,'Willekeurige baan (eenvoudig)');o3.value=String(TRACKS.length);tt.append(o3);}
-  pt.addEventListener('change',function(){if(busy){pt.value=String(practiceIdx);return;}practiceIdx=+pt.value;setCarPos(pcar,practiceTrack().start);say(practiceTrack().hint);refreshAll();});
+  pt.addEventListener('change',function(){if(busy){pt.value=String(practiceIdx);return;}practiceIdx=+pt.value;resetRoute();setCarPos(pcar,practiceTrack().start);say(practiceTrack().hint);refreshAll();});
   $('btnRun').addEventListener('click',run);
-  $('btnClear').addEventListener('click',function(){if(!busy)setProg([]);});
-  $('btnPrev').addEventListener('click',function(){if(!busy&&prevProg)setProg(withIds(prevProg));});
+  $('btnClear').addEventListener('click',function(){if(!busy){pushUndo();setProg([]);}});
+  $('btnPrev').addEventListener('click',undo);
   $('btnHome').addEventListener('click',goHome);
   $('btnEdit').addEventListener('click',function(){editing=true;applyIdentity();window.scrollTo(0,0);$('inName').focus();});
   $('btnJoin').addEventListener('click',function(){
@@ -1115,7 +1203,7 @@ function buildStatic(){
     else if(!me.joined)say('Je voertuig staat klaar. Je oefent nu op de oefenbaan.');
     refreshAll();window.scrollTo(0,0);
   });
-  $('tStart').addEventListener('click',function(){send({type:'teacher',cmd:'start',track:+$('tTrack').value||1});});
+  $('tStart').addEventListener('click',function(){send({type:'teacher',cmd:'start',track:+$('tTrack').value||1,rnd:$('tRnd').checked});});
   $('tStop').addEventListener('click',function(){send({type:'teacher',cmd:'stop'});});
   let armed=0;
   $('tClear').addEventListener('click',function(){

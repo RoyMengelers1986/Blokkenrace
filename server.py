@@ -20,8 +20,7 @@ from pathlib import Path
 from aiohttp import WSMsgType, web
 
 STATIC = Path(__file__).parent / "static"
-RACE_TRACKS = 4          # vaste racebanen 1 t/m 4 (baan 0 is de oefenbaan)
-RANDOM_TRACK = RACE_TRACKS + 1   # de pagina maakt hiervoor een willekeurige baan uit de seed
+RACE_TRACKS = 4          # racebanen 1 t/m 4 (baan 0 is de oefenbaan)
 MAX_PLAYERS = 120
 MAX_DOC_BYTES = 20000
 
@@ -140,9 +139,11 @@ async def ws_handler(request: web.Request):
                         track = int(m.get("track", 1))
                     except (TypeError, ValueError):
                         track = 1
-                    track = min(RANDOM_TRACK, max(1, track))
+                    track = min(RACE_TRACKS, max(1, track))
                     race.state = {"phase": "racing", "raceId": "r" + secrets.token_hex(4),
-                                  "track": track, "seed": secrets.randbelow(2**31 - 1),
+                                  "track": track, "rnd": m.get("rnd") is True,
+                                  # uit de seed bouwt elke pagina dezelfde willekeurige variant
+                                  "seed": secrets.randbelow(2**31 - 1),
                                   "startedAt": now_ms()}
                     await race.broadcast({"type": "state", "state": race.state})
                 elif cmd == "stop":
