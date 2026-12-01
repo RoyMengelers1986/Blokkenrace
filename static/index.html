@@ -169,6 +169,18 @@ tr.moving td:first-child{box-shadow:inset 5px 0 0 var(--accent)}
 .mechip canvas{width:28px;height:28px;border-radius:50%;flex:none}
 .mechip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mechip .mechip-edit{color:var(--muted);font-weight:500;font-size:.85rem;text-decoration:underline;flex:none}
+.grip{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;padding:5px 5px 5px 0;margin-left:-4px;opacity:.8;letter-spacing:-2px;font-weight:700}
+.bhead{cursor:grab}
+.bhead button,.bhead select{cursor:pointer}
+.pal{touch-action:none}
+.block.dragging{opacity:.35}
+.ghost{position:fixed;left:0;top:0;z-index:50;pointer-events:none;border-radius:8px;padding:7px 12px;font-weight:600;box-shadow:0 6px 18px rgba(0,0,0,.3);white-space:nowrap}
+.ws.dropping .slot::after{content:"";position:absolute;left:0;right:0;top:5px;height:2px;background:var(--line)}
+.ws.dropping .slot.on::after{display:none}
+.ws.dropping .slot.drop::after{display:block;top:2px;height:8px;border-radius:4px;background:var(--accent)}
+.ws.dropping .slot.on.drop{background:var(--accent);color:var(--accent-ink);border-style:solid}
+.ws.dropping .slot.on.drop::after{display:none}
+body.dragging-now{user-select:none;-webkit-user-select:none;cursor:grabbing}
 .sticky{display:flex;flex-direction:column;gap:14px}
 .runrow{margin-top:10px}
 .slot.on{scroll-margin:130px 0 40px}
@@ -245,6 +257,8 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
         <div class="row" id="practicePick" hidden>
           <label for="pTrack" class="muted">Oefen op</label>
           <select id="pTrack"></select>
+          <label class="check" for="pRnd"><input type="checkbox" id="pRnd" disabled> <span>Maak willekeurig</span></label>
+          <button class="btn" id="pNew" type="button" hidden>Nieuwe baan</button>
         </div>
         <div class="sticky">
         <canvas class="track" id="rCanvas" role="img" aria-label="De baan met jouw voertuig"></canvas>
@@ -599,7 +613,15 @@ function raceTrack(){
   }
   return TRACKS[k];
 }
-function practiceTrack(){return TRACKS[practiceIdx];}
+let practiceRnd=false,practiceSeed=1,pCache={key:null,track:null};
+function practiceTrack(){
+  if(practiceRnd&&practiceIdx>0){
+    const key=practiceIdx+':'+practiceSeed;
+    if(pCache.key!==key)pCache={key:key,track:buildTrack(randomDef(practiceSeed,practiceIdx))};
+    return pCache.track;
+  }
+  return TRACKS[practiceIdx];
+}
 function racingMe(){return live&&me.joined&&state.phase==='racing';}
 
 /* ---------- animatie ---------- */
@@ -807,11 +829,94 @@ function removeBlock(list,i){
   else if(cursor.list===list&&cursor.idx>i)cursor.idx--;
   renderWS();
 }
+/* ---------- slepen met muis of vinger ---------- */
+let slotReg=[],drag=null,suppressClick=0,suppressBtn=null;
+function heightOf(b){let n=0;if(b.body){n=1;for(const c of b.body)n=Math.max(n,1+heightOf(c));}if(b.else)for(const c of b.else)n=Math.max(n,1+heightOf(c));return n;}
+function insideOf(b,list){return !!((b.body&&depthOf(list,b.body,0)>=0)||(b.else&&depthOf(list,b.else,0)>=0));}
+function labelOf(b){return b.t==='fwd'?'vooruit '+b.n:b.t==='left'?'draai links':b.t==='right'?'draai rechts':b.t==='wait'?'wacht':b.t==='repeat'?'herhaal '+b.n+' keer':b.t==='while'?'zolang \u2026':b.else?'als \u2026 anders':'als \u2026 dan';}
+function startDrag(ev,src){
+  if(busy||drag)return;
+  drag={src:src,x0:ev.clientX,y0:ev.clientY,x:ev.clientX,y:ev.clientY,active:false,id:ev.pointerId,target:null,ghost:null,raf:0};
+  window.addEventListener('pointermove',onDragMove,{passive:false});
+  window.addEventListener('pointerup',onDragEnd);
+  window.addEventListener('pointercancel',onDragCancel);
+}
+function pickTarget(){
+  let best=null,bd=1e9;
+  for(const s of slotReg){
+    if(drag.src.kind==='move'&&insideOf(drag.src.b,s.list))continue;
+    const r=s.el.getBoundingClientRect();if(!r.width)continue;
+    const cx=Math.max(r.left,Math.min(drag.x,r.right)),cy=(r.top+r.bottom)/2;
+    const d=Math.hypot((drag.x-cx)*.35,drag.y-cy);
+    if(d<bd){bd=d;best=s;}
+  }
+  const wr=$('ws').getBoundingClientRect();
+  if(best&&(drag.y<wr.top-50||drag.y>wr.bottom+50||drag.x<wr.left-60||drag.x>wr.right+60))best=null;
+  if(drag.target&&drag.target!==best)drag.target.el.classList.remove('drop');
+  drag.target=best;if(best)best.el.classList.add('drop');
+}
+function dragTick(){
+  if(!drag||!drag.active)return;
+  const narrow=window.matchMedia('(max-width:860px)').matches;
+  const top=narrow?document.querySelector('.sticky').getBoundingClientRect().bottom:0;
+  const bottom=narrow?document.querySelector('.paldock').getBoundingClientRect().top:window.innerHeight;
+  let dy=0;
+  if(drag.y<top+46&&drag.y>top-30)dy=-10;else if(drag.y>bottom-46&&drag.y<bottom+(narrow?0:60))dy=10;
+  /* Pas schuiven als de vinger even aan de rand blijft, zodat een blok uit de balk slepen de reeks niet laat verspringen. */
+  if(!dy)drag.edge=0;else if(!drag.edge)drag.edge=performance.now();
+  if(dy&&performance.now()-drag.edge>300){window.scrollBy(0,dy);pickTarget();}
+  drag.raf=requestAnimationFrame(dragTick);
+}
+function onDragMove(ev){
+  if(!drag||ev.pointerId!==drag.id)return;
+  drag.x=ev.clientX;drag.y=ev.clientY;
+  if(!drag.active){
+    if(Math.hypot(drag.x-drag.x0,drag.y-drag.y0)<7)return;
+    drag.active=true;
+    drag.ghost=el('div','ghost '+drag.src.cat,drag.src.label);document.body.append(drag.ghost);
+    if(drag.src.el)drag.src.el.classList.add('dragging');
+    $('ws').classList.add('dropping');document.body.classList.add('dragging-now');
+    drag.raf=requestAnimationFrame(dragTick);
+  }
+  ev.preventDefault();
+  drag.ghost.style.transform='translate('+(drag.x+12)+'px,'+(drag.y-20)+'px)';
+  pickTarget();
+}
+function endDrag(){
+  const d=drag;drag=null;
+  window.removeEventListener('pointermove',onDragMove);
+  window.removeEventListener('pointerup',onDragEnd);
+  window.removeEventListener('pointercancel',onDragCancel);
+  if(d.raf)cancelAnimationFrame(d.raf);
+  if(d.ghost)d.ghost.remove();
+  $('ws').classList.remove('dropping');document.body.classList.remove('dragging-now');
+  return d;
+}
+function onDragCancel(ev){if(drag&&ev.pointerId===drag.id){const d=endDrag();if(d.active)renderWS();}}
+function onDragEnd(ev){
+  if(!drag||ev.pointerId!==drag.id)return;
+  const d=endDrag();
+  if(!d.active)return;
+  suppressClick=Date.now();suppressBtn=d.src.btn||null;
+  const t=d.target;
+  if(!t||busy){renderWS();return;}
+  if(d.src.kind==='new'){cursor={list:t.list,idx:t.idx};insert(d.src.type);return;}
+  const b=d.src.b;let idx=t.idx;
+  if(t.list===d.src.list&&(idx===d.src.i||idx===d.src.i+1)){renderWS();return;}
+  if(depthOf(t.list,prog,0)+heightOf(b)>4){say('Dieper in elkaar zetten kan niet. Zet dit blok een niveau hoger.');renderWS();return;}
+  pushUndo();
+  d.src.list.splice(d.src.i,1);
+  if(t.list===d.src.list&&idx>d.src.i)idx--;
+  t.list.splice(idx,0,b);
+  cursor={list:t.list,idx:idx+1};
+  renderWS();
+}
 function slotEl(list,i){
   const on=cursor.list===list&&cursor.idx===i;
   const b=el('button','slot'+(on?' on':''),on?'het volgende blok komt hier':null);
   b.type='button';b.setAttribute('aria-label',on?'Het volgende blok komt hier':'Zet het volgende blok op deze plek');
   b.addEventListener('click',function(){if(busy)return;cursor={list:list,idx:i};renderWS(true);});
+  slotReg.push({el:b,list:list,idx:i});
   return b;
 }
 function stepper(b,min,max,what){
@@ -832,6 +937,10 @@ function condSelect(b,keys){
 function blockEl(b,list,i){
   const e=el('div','block '+CAT[b.t]);e.dataset.id=b.id;
   const h=el('div','bhead');
+  const grip=el('span','grip','\u22EE\u22EE');grip.setAttribute('aria-hidden','true');grip.title='Sleep om te verplaatsen';h.append(grip);
+  const src=function(){return {kind:'move',b:b,list:list,i:i,el:e,label:labelOf(b),cat:CAT[b.t]};};
+  grip.addEventListener('pointerdown',function(ev){if(ev.button)return;ev.preventDefault();startDrag(ev,src());});
+  h.addEventListener('pointerdown',function(ev){if(ev.pointerType!=='mouse'||ev.button||ev.target.closest('button,select'))return;startDrag(ev,src());});
   if(b.t==='fwd')h.append(el('span',null,'vooruit'),stepper(b,1,9,'Vakjes'),el('span',null,'vakjes'));
   else if(b.t==='left')h.append(el('span',null,'draai links'));
   else if(b.t==='right')h.append(el('span',null,'draai rechts'));
@@ -850,9 +959,9 @@ function renderList(list,host){
   for(let i=0;i<=list.length;i++){host.append(slotEl(list,i));if(i<list.length)host.append(blockEl(list[i],list,i));}
 }
 function renderWS(focus){
-  const ws=$('ws');ws.textContent='';
+  const ws=$('ws');ws.textContent='';slotReg=[];
   renderList(prog,ws);
-  if(!prog.length)ws.append(el('p','empty','Je reeks is leeg. Kies hierboven een blok. Blokken komen op de plek met de stippellijn; tik op een andere plek om daar verder te bouwen.'));
+  if(!prog.length)ws.append(el('p','empty','Je reeks is leeg. Tik op een blok of sleep het hierheen. Getikte blokken komen op de plek met de stippellijn; tik op een andere plek om daar verder te bouwen. Blokken in je reeks verplaats je door ze te slepen.'));
   if(focus){const a=ws.querySelector('.slot.on');if(a)a.focus();}
   renderPy();updateUI();
 }
@@ -1140,7 +1249,8 @@ function updateUI(){
   let hint=t.hint;
   if(live&&!racing){hint=state.phase==='racing'?'De race is bezig. Doe mee om in te stappen; tot die tijd oefen je hier.':'Wacht op het startsein. Oefen ondertussen op deze baan.';}
   $('rHint').textContent=hint;
-  $('practicePick').hidden=live||connecting;
+  $('practicePick').hidden=racing;
+  $('pRnd').disabled=practiceIdx===0;$('pNew').hidden=!(practiceRnd&&practiceIdx>0);
   $('stRun').textContent=String((racing?me.runs:practiceRuns)+1);
   $('stBlocks').textContent=String(journeyBlocks()+countBlocks(prog));
   $('stCrash').textContent=String(racing?me.crashes:practiceCrashes);
@@ -1180,7 +1290,8 @@ function showQR(){
 function buildStatic(){
   const pal=$('palette');
   [['fwd','vooruit','cat-move'],['left','draai links','cat-move'],['right','draai rechts','cat-move'],['wait','wacht','cat-move'],['repeat','herhaal … keer','cat-loop'],['while','zolang …','cat-loop'],['if','als … dan','cat-logic'],['ifelse','als … anders','cat-logic']]
-    .forEach(function(p){const b=el('button','pal '+p[2],p[1]);b.type='button';b.addEventListener('click',function(){insert(p[0]);});pal.append(b);});
+    .forEach(function(p){const b=el('button','pal '+p[2],p[1]);b.type='button';b.addEventListener('click',function(){if(suppressBtn===b&&Date.now()-suppressClick<400)return;insert(p[0]);});
+      b.addEventListener('pointerdown',function(ev){if(ev.button)return;startDrag(ev,{kind:'new',type:p[0],label:p[1],cat:p[2],btn:b});});pal.append(b);});
   const vh=$('vehs');
   VEH_KEYS.forEach(function(k){const b=el('button','veh');b.type='button';b.dataset.v=k;b.append(el('canvas'),el('span',null,VEH[k].label));
     b.addEventListener('click',function(){me.veh=k;applyIdentity();});vh.append(b);});
@@ -1189,7 +1300,19 @@ function buildStatic(){
     b.addEventListener('click',function(){me.col=c[0];applyIdentity();});cl.append(b);});
   const pt=$('pTrack'),tt=$('tTrack');
   TRACKS.forEach(function(t,i){const o=el('option',null,t.name);o.value=String(i);pt.append(o);if(i>0){const o2=el('option',null,t.name);o2.value=String(i);tt.append(o2);}});
-  pt.addEventListener('change',function(){if(busy){pt.value=String(practiceIdx);return;}practiceIdx=+pt.value;resetRoute();setCarPos(pcar,practiceTrack().start);say(practiceTrack().hint);refreshAll();});
+  const newPractice=function(){
+    resetRoute();setProg([]);setCarPos(pcar,practiceTrack().start);say(practiceTrack().hint);refreshAll();
+  };
+  pt.addEventListener('change',function(){
+    if(busy){pt.value=String(practiceIdx);return;}
+    practiceIdx=+pt.value;if(practiceIdx===0){practiceRnd=false;$('pRnd').checked=false;}
+    practiceSeed=Math.floor(Math.random()*2147483647);newPractice();
+  });
+  $('pRnd').addEventListener('change',function(){
+    if(busy){$('pRnd').checked=practiceRnd;return;}
+    practiceRnd=$('pRnd').checked;practiceSeed=Math.floor(Math.random()*2147483647);newPractice();
+  });
+  $('pNew').addEventListener('click',function(){if(busy)return;practiceSeed=Math.floor(Math.random()*2147483647);newPractice();});
   $('btnRun').addEventListener('click',run);
   $('btnClear').addEventListener('click',function(){if(!busy){pushUndo();setProg([]);}});
   $('btnPrev').addEventListener('click',undo);
