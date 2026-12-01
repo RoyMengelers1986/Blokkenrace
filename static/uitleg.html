@@ -483,8 +483,12 @@ function nsteps(){
      say:'Een gewone pagina haal je één keer op en dan is het contact voorbij. Voor een race is dat te traag. Daarom opent de pagina een WebSocket: een lijn die open blijft en waarover beide kanten op elk moment iets kunnen sturen. Er gaat alleen een bericht over de lijn als er iets te melden is. Om te controleren of de lijn er nog is, stuurt de server elke 20 seconden een klein seintje (ping) en antwoordt jouw apparaat (pong). In de tekening gaat dat sneller.',
      msg:'{"type":"hello","pid":"k3x9q2mfa81bz0wd"}\n\n{"type":"init",\n "state":{"phase":"lobby","track":1},\n "players":{ ...iedereen die al meedoet... }}\n\ndaarna blijft de lijn open; elke 20 seconden:\nserver  ->  ping\nclient  ->  pong',
      terms:['WebSocket','JSON','Ping en pong'],hot:['phone-wifi','wifi-server','screen-wifi','others-wifi'],boxes:['phone','screen','others','server'],anim:[[['phone','wifi','server'],['screen','wifi','server'],['others','wifi','server']],[['server','wifi','phone'],['server','wifi','screen'],['server','wifi','others']]]},
+    {t:'De docent geeft het startsein',
+     say:'Iedereen is verbonden en wacht. De docent klikt op Start. De server stuurt iedereen hetzelfde bericht met de baan en het tijdstip van de start, zodat alle klokken gelijk lopen. Bij een willekeurige baan stuurt de server geen tekening mee, maar één getal. Elk apparaat bouwt uit dat getal dezelfde baan.',
+     msg:'{"type":"state","state":{\n  "phase":"racing",\n  "track":2,"rnd":true,\n  "seed":1882031177,\n  "startedAt":1796148300000}}',
+     terms:['JSON','WebSocket'],hot:['screen-wifi','wifi-server','phone-wifi','others-wifi'],boxes:['screen','server','phone','others'],anim:[[['screen','wifi','server']],[['server','wifi','phone'],['server','wifi','screen'],['server','wifi','others']]]},
     {t:'Jij drukt op Uitvoeren',
-     say:'Je telefoon rekent zelf uit waar je voertuig uitkomt. Daarna stuurt hij één klein bericht naar de server: waar je begon, welke blokken je gebruikte en waar je eindigde. Er gaat geen filmpje over de lijn, alleen deze paar regels tekst.',
+     say:'De race loopt. Je telefoon rekent zelf uit waar je voertuig uitkomt. Daarna stuurt hij één klein bericht naar de server: waar je begon, welke blokken je gebruikte en waar je eindigde. Er gaat geen filmpje over de lijn, alleen deze paar regels tekst.',
      msg:'{"type":"player","doc":{\n  "name":"Bliksem","veh":"robot","seq":3,\n  "from":{"x":1,"y":1,"d":1},\n  "prog":[{"t":"fwd","n":3},{"t":"right"},{"t":"fwd","n":2}],\n  "to":{"x":4,"y":3,"d":2},\n  "fin":false}}',
      terms:['JSON','WebSocket'],hot:['phone-wifi','wifi-server'],boxes:['phone','server'],anim:[[['phone','wifi','server']]]},
     {t:'De server deelt het uit',
@@ -494,11 +498,7 @@ function nsteps(){
     {t:'Het grote scherm speelt het af',
      say:'Het grote scherm krijgt geen posities per seconde, maar jouw blokken. Het voert die uit met precies dezelfde regels als jouw telefoon. Omdat de regels gelijk zijn, is de uitkomst gelijk, en ziet de klas jouw voertuig dezelfde route rijden.',
      msg:'ontvangen:  from (1,1)  prog [vooruit 3, rechts, vooruit 2]\n\nhet scherm voert uit:\n  vooruit 3   ->  (4,1)\n  rechts      ->  kijkt omlaag\n  vooruit 2   ->  (4,3)   klopt met "to"',
-     terms:['Client en server'],hot:['screen-wifi'],boxes:['screen'],anim:[]},
-    {t:'De docent geeft het startsein',
-     say:'De docent klikt op Start. De server stuurt iedereen hetzelfde bericht met de baan en het tijdstip van de start, zodat alle klokken gelijk lopen. Bij een willekeurige baan stuurt de server geen tekening mee, maar één getal. Elk apparaat bouwt uit dat getal dezelfde baan.',
-     msg:'{"type":"state","state":{\n  "phase":"racing",\n  "track":2,"rnd":true,\n  "seed":1882031177,\n  "startedAt":1796148300000}}',
-     terms:['JSON','WebSocket'],hot:['screen-wifi','wifi-server','phone-wifi','others-wifi'],boxes:['screen','server','phone','others'],anim:[[['screen','wifi','server']],[['server','wifi','phone'],['server','wifi','screen'],['server','wifi','others']]]}
+     terms:['Client en server'],hot:['screen-wifi'],boxes:['screen'],anim:[]}
   ];
 }
 function glyph(g,kind,x,y){
