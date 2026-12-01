@@ -162,6 +162,11 @@ tr.moving td:first-child{box-shadow:inset 5px 0 0 var(--accent)}
   .chip{margin-left:0}
   .clock{font-size:1.8rem}
 }
+.setup{display:flex;flex-direction:column;gap:12px;max-width:620px}
+.mechip{display:inline-flex;align-items:center;gap:8px;background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:3px 12px 3px 4px;font-weight:600;max-width:100%;min-width:0}
+.mechip canvas{width:28px;height:28px;border-radius:50%;flex:none}
+.mechip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mechip .mechip-edit{color:var(--muted);font-weight:500;font-size:.85rem;text-decoration:underline;flex:none}
 .sticky{display:flex;flex-direction:column;gap:14px}
 .runrow{margin-top:10px}
 .slot.on{scroll-margin:130px 0 40px}
@@ -200,13 +205,36 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
       <a href="#rijden" id="tabR" aria-current="page">Rijden</a>
       <a href="#scherm" id="tabS">Groot scherm</a>
     </nav>
+    <button class="mechip" id="btnEdit" type="button" hidden><canvas id="meCv"></canvas><span id="meName"></span><span class="mechip-edit">Wijzig</span></button>
     <span class="chip" id="chip">Verbinden</span>
   </div>
 </header>
 
 <main class="wrap">
   <section id="view-rijden">
-    <div class="ride">
+    <div class="setup" id="setup">
+      <h2 id="setupTitle">Maak eerst je voertuig</h2>
+      <p class="muted">Kies een naam, een voertuig en een kleur. Daarna ga je naar de baan. Wijzigen kan later via je naam bovenaan de pagina.</p>
+      <div class="panel" id="joinPanel">
+        <div>
+          <label class="lbl" for="inName">Naam van je voertuig</label>
+          <input type="text" id="inName" maxlength="16" placeholder="Bijvoorbeeld Bliksem" autocomplete="off">
+        </div>
+        <div>
+          <span class="lbl">Voertuig</span>
+          <div class="vehs" id="vehs"></div>
+        </div>
+        <div>
+          <span class="lbl">Kleur</span>
+          <div class="row" id="cols"></div>
+        </div>
+        <div class="row">
+          <button class="btn go" id="btnJoin" type="button">Doe mee</button>
+          <span class="muted" id="joinNote"></span>
+        </div>
+      </div>
+    </div>
+    <div class="ride" id="ride" hidden>
       <div class="col">
         <div class="trackhead">
           <h2 id="rTrack">Oefenbaan</h2>
@@ -230,29 +258,6 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
       </div>
 
       <div class="col">
-        <div class="panel" id="joinPanel">
-          <div>
-            <label class="lbl" for="inName">Naam van je voertuig</label>
-            <input type="text" id="inName" maxlength="16" placeholder="Bijvoorbeeld Bliksem" autocomplete="off">
-          </div>
-          <div>
-            <span class="lbl">Voertuig</span>
-            <div class="vehs" id="vehs"></div>
-          </div>
-          <div>
-            <span class="lbl">Kleur</span>
-            <div class="row" id="cols"></div>
-          </div>
-          <div class="row">
-            <button class="btn go" id="btnJoin" type="button">Doe mee</button>
-            <span class="muted" id="joinNote"></span>
-          </div>
-        </div>
-        <div class="panel me" id="mePanel" hidden>
-          <canvas id="meCv"></canvas>
-          <div><span class="muted">Je rijdt als</span><br><strong id="meName"></strong></div>
-          <button class="btn" id="btnEdit" type="button" style="margin-left:auto">Wijzig</button>
-        </div>
 
         <div class="paldock">
           <h3>Blokken</h3>
@@ -859,8 +864,8 @@ function ensureMyCar(){
 function trySync(){
   if(synced||!stateSeen||!playersSeen)return;
   synced=true;
-  if(!ownDoc)return;
-  me.joined=true;me.name=ownDoc.name;me.veh=ownDoc.veh;me.col=ownDoc.col;
+  if(!ownDoc){if(setupDone&&!me.joined&&uid&&canWrite){joinNow();refreshAll();}return;}
+  setupDone=true;$('inName').value=ownDoc.name;me.joined=true;me.name=ownDoc.name;me.veh=ownDoc.veh;me.col=ownDoc.col;
   ensureMyCar();
   if(state.phase==='racing'&&ownDoc.raceId===state.raceId){
     me.raceId=state.raceId;me.seq=ownDoc.seq;me.runs=ownDoc.runs;me.crashes=ownDoc.crashes;me.fin=ownDoc.fin;me.ms=ownDoc.ms;me.localStart=state.startedAt;
@@ -892,7 +897,7 @@ function onState(s){
 /* Dezelfde rijder op een ander apparaat of tabblad: volg wat daar gebeurt. */
 function mirrorOwn(p){
   if(busy)return;
-  me.joined=true;me.name=p.name;me.veh=p.veh;me.col=p.col;ensureMyCar();
+  setupDone=true;me.joined=true;me.name=p.name;me.veh=p.veh;me.col=p.col;ensureMyCar();
   if(state.phase==='racing'&&p.raceId===state.raceId&&p.seq!==me.seq){
     const tr=raceTrack();
     me.raceId=state.raceId;me.seq=p.seq;me.runs=p.runs;me.crashes=p.crashes;
@@ -917,7 +922,7 @@ function onPlayers(snap){
   }
   cars.forEach(function(c,id){if(c!==mycar&&!seen.has(id))cars.delete(id);});
   if(playersSeen&&me.joined&&!mineHere&&!snap.metadata.fromCache&&Date.now()-me.wroteAt>4000){
-    me.joined=false;if(mycar){cars.delete(uid);mycar=null;}
+    me.joined=false;setupDone=false;editing=false;if(mycar){cars.delete(uid);mycar=null;}
     say('De docent heeft de rijderslijst leeggemaakt. Klik op Doe mee om opnieuw in te stappen.');
     applyIdentity();
   }
@@ -981,19 +986,28 @@ function renderScreen(){
 }
 function applyIdentity(){
   pcar.veh=me.veh;pcar.col=me.col;
-  $('joinPanel').hidden=me.joined&&!editing;
-  $('mePanel').hidden=!me.joined||editing;
-  $('meName').textContent=(me.name||'rijder')+' ('+VEH[me.veh].label.toLowerCase()+')';
-  if(!$('mePanel').hidden)drawIcon($('meCv'),me.veh,me.col);
+  const setup=!setupDone||editing;
+  $('setup').hidden=!setup;$('ride').hidden=setup;
+  $('setupTitle').textContent=editing?'Wijzig je voertuig':'Maak eerst je voertuig';
+  const chip=$('btnEdit');chip.hidden=setup||view!=='rijden';
+  $('meName').textContent=me.name||'rijder';
+  if(!chip.hidden)drawIcon($('meCv'),me.veh,me.col);
   document.querySelectorAll('.veh').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.v===me.veh));drawIcon(b.querySelector('canvas'),b.dataset.v,me.col);});
   document.querySelectorAll('.sw').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.c===me.col));});
-  const jb=$('btnJoin'),jn=$('joinNote');
-  if(!live){jb.disabled=true;jn.textContent=connecting?'Verbinden met de race.':'Geen verbinding met de raceserver. Je kunt wel oefenen.';}
-  else if(!uid||!canWrite){jb.disabled=true;jn.textContent='Je kunt meekijken en oefenen, maar niet meerijden: daarvoor moet je aangemeld zijn en bijdragerrechten op deze pagina hebben.';}
-  else{jb.disabled=false;jb.textContent=me.joined?'Opslaan':'Doe mee';jn.textContent=me.joined?'':'Daarna sta je op het grote scherm.';}
+  const jb=$('btnJoin'),jn=$('joinNote');jb.disabled=false;
+  if(!live){jb.textContent=editing?'Opslaan':'Start met oefenen';jn.textContent=connecting?'Verbinden met de race.':'Geen verbinding met de raceserver. Je kunt wel oefenen.';}
+  else if(!uid||!canWrite){jb.textContent=editing?'Opslaan':'Start met oefenen';jn.textContent='Je kunt meekijken en oefenen, maar niet meerijden: daarvoor moet je aangemeld zijn en bijdragerrechten op deze pagina hebben.';}
+  else{jb.textContent=me.joined?'Opslaan':'Doe mee';jn.textContent=me.joined?'':'Daarna sta je op het grote scherm.';}
   kick();
 }
-let editing=false,connecting=true;
+function joinNow(){
+  const first=!me.joined;me.joined=true;
+  if(first){me.raceId=state.raceId;me.seq=0;me.runs=0;me.blocks=0;me.crashes=0;me.fin=false;me.ms=null;me.localStart=state.phase==='racing'?state.startedAt:Date.now();me.last={from:null,prog:[],to:null,fin:false,ms:null};}
+  ensureMyCar();
+  writeMe().then(function(ok){if(!ok){say('Meedoen lukte niet: er is geen verbinding met de raceserver. Probeer het zo opnieuw.');me.joined=false;if(mycar){cars.delete(uid);mycar=null;}refreshAll();}});
+  if(first){if(state.phase==='racing'){setProg([]);say('Je doet mee. De race is al bezig op '+raceTrack().name+': bouw je eerste reeks.');}else say('Je staat in de startopstelling. Oefen tot het startsein.');}
+}
+let editing=false,connecting=true,setupDone=false;
 function updateUI(){
   const racing=racingMe();
   const t=racing?raceTrack():practiceTrack();
@@ -1055,17 +1069,14 @@ function buildStatic(){
   $('btnClear').addEventListener('click',function(){if(!busy)setProg([]);});
   $('btnPrev').addEventListener('click',function(){if(!busy&&prevProg)setProg(withIds(prevProg));});
   $('btnHome').addEventListener('click',goHome);
-  $('btnEdit').addEventListener('click',function(){editing=true;applyIdentity();$('inName').focus();});
+  $('btnEdit').addEventListener('click',function(){editing=true;applyIdentity();window.scrollTo(0,0);$('inName').focus();});
   $('btnJoin').addEventListener('click',function(){
-    if(!live||!uid)return;
     let n=$('inName').value.trim().slice(0,16);if(!n)n='Rijder '+(10+Math.floor(Math.random()*90));
     me.name=n;$('inName').value=n;store('br-name',n);store('br-veh',me.veh);store('br-col',me.col);
-    const first=!me.joined;me.joined=true;editing=false;
-    if(first){me.raceId=state.raceId;me.seq=0;me.runs=0;me.blocks=0;me.crashes=0;me.fin=false;me.ms=null;me.localStart=state.phase==='racing'?state.startedAt:Date.now();me.last={from:null,prog:[],to:null,fin:false,ms:null};}
-    ensureMyCar();
-    writeMe().then(function(ok){if(!ok){say('Meedoen lukte niet: er is geen verbinding met de raceserver. Probeer het zo opnieuw.');me.joined=false;if(mycar){cars.delete(uid);mycar=null;}refreshAll();}});
-    if(first){if(state.phase==='racing'){setProg([]);say('Je doet mee. De race is al bezig op '+raceTrack().name+': bouw je eerste reeks.');}else say('Je staat in de startopstelling. Oefen tot het startsein.');}
-    refreshAll();
+    setupDone=true;editing=false;
+    if(live&&uid&&canWrite)joinNow();
+    else if(!me.joined)say('Je voertuig staat klaar. Je oefent nu op de oefenbaan.');
+    refreshAll();window.scrollTo(0,0);
   });
   $('tStart').addEventListener('click',function(){send({type:'teacher',cmd:'start',track:+$('tTrack').value||1});});
   $('tStop').addEventListener('click',function(){send({type:'teacher',cmd:'stop'});});
