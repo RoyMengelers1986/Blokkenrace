@@ -58,7 +58,7 @@ Hotspot weer uitzetten: `sudo nmcli connection down Hotspot`.
 2. Verbind uw laptop met het netwerk Blokkenrace en open `http://10.42.0.1/#scherm` op het digibord.
 3. Vul de docentcode in en klik op Ontgrendel de docentknoppen.
 4. Studenten verbinden met het netwerk, scannen de QR-code, kiezen een naam en voertuig en klikken op Doe mee. Tot het startsein oefenen zij op de oefenbaan.
-5. Kies een baan en klik op Start de race.
+5. Kies een baan en klik op Start de race. Met de keuze Willekeurige baan (eenvoudig) krijgt elke race een nieuwe, korte baan zonder stoplichten of doodlopende stukken.
 6. Met Stop keert iedereen terug naar de startopstelling. Met Verwijder alle rijders begint u met een lege lijst, bijvoorbeeld voor een volgende klas.
 
 ## Goed om te weten

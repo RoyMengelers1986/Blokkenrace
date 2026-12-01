@@ -372,6 +372,35 @@ function buildTrack(def){
   return {name:def.name,hint:def.hint,w:def.w,h:def.h,g:g,start:{x:def.s[0],y:def.s[1],d:def.s[2]},fx:fx,fy:fy,lights:(def.lights||[]).map(function(l){return {x:l[0],y:l[1],off:l[2]};}),dist:dist,maxd:dist[def.s[1]][def.s[0]]};
 }
 const TRACKS=TRACK_DEFS.map(buildTrack);
+/* Willekeurige, eenvoudige baan. Dezelfde seed geeft op elk apparaat dezelfde baan. */
+function rng(seed){let a=seed>>>0;return function(){a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return ((t^(t>>>14))>>>0)/4294967296;};}
+function randomDef(seed){
+  const W=15,H=9;
+  for(let attempt=0;attempt<400;attempt++){
+    const r=rng(((seed|0)*31+attempt*7919+1)|0);
+    const used={};
+    let x=1,y=1+Math.floor(r()*(H-2)),d=1,total=0,ok=true;
+    const sx=x,sy=y,toks=[];used[x+','+y]=1;
+    const free=function(nx,ny,px,py){
+      if(nx<1||ny<1||nx>W-2||ny>H-2||used[nx+','+ny])return false;
+      for(let k=0;k<4;k++){const ax=nx+DX[k],ay=ny+DY[k];if(used[ax+','+ay]&&!(ax===px&&ay===py))return false;}
+      return true;
+    };
+    const reach=function(nd,want){let cx=x,cy=y,n=0;while(n<want&&free(cx+DX[nd],cy+DY[nd],cx,cy)){cx+=DX[nd];cy+=DY[nd];n++;used[cx+','+cy]=2;}
+      for(const k in used)if(used[k]===2)delete used[k];return n;};
+    const carve=function(nd,len){for(let i=0;i<len;i++){x+=DX[nd];y+=DY[nd];used[x+','+y]=1;}d=nd;toks.push('F'+len);total+=len;};
+    const segs=4+Math.floor(r()*3);
+    for(let s=0;s<segs&&ok;s++){
+      const want=2+Math.floor(r()*4);
+      if(s===0){const n=reach(d,want);if(n>=2)carve(d,n);else ok=false;continue;}
+      const turns=r()<.5?['L','R']:['R','L'];let done=false;
+      for(const t of turns){const nd=t==='R'?(d+1)%4:(d+3)%4,n=reach(nd,want);if(n>=2){toks.push(t);carve(nd,n);done=true;break;}}
+      if(!done)ok=false;
+    }
+    if(ok&&total>=12&&total<=24)return {name:'Verrassingsbaan',w:W,h:H,s:[sx,sy,1],path:toks.join(' '),hint:'Deze baan is voor iedereen nieuw. Tel de vakjes en let op de bochten.'};
+  }
+  return Object.assign({},TRACK_DEFS[1],{name:'Verrassingsbaan'});
+}
 function isRoad(t,x,y){return y>=0&&y<t.h&&x>=0&&x<t.w&&t.g[y][x]===1;}
 function lightAt(t,x,y){for(const l of t.lights)if(l.x===x&&l.y===y)return l;return null;}
 function isRed(l,tick){const p=RED+GREEN;return (((tick+l.off)%p)+p)%p<RED;}
@@ -488,7 +517,14 @@ let view='rijden';
 function makeCar(o){return Object.assign({uid:'',name:'',veh:'auto',col:COLS[0][0],x:1,y:1,d:1,path:null,pi:0,pt:0,onStep:null,onDone:null,fin:false,ms:null,runs:0,crashes:0,seq:-1,raceKey:null,doc:null,at:0,movedAt:0,flash:null,trail0:null},o||{});}
 const pcar=makeCar({uid:'practice',name:'jij'});
 function setCarPos(c,s){c.x=s.x;c.y=s.y;c.d=s.d;c.path=null;}
-function raceTrack(){return TRACKS[state.track]||TRACKS[1];}
+let rndCache={seed:null,track:null};
+function raceTrack(){
+  if(state.track===TRACKS.length){
+    if(rndCache.seed!==state.seed)rndCache={seed:state.seed,track:buildTrack(randomDef(state.seed))};
+    return rndCache.track;
+  }
+  return TRACKS[state.track]||TRACKS[1];
+}
 function practiceTrack(){return TRACKS[practiceIdx];}
 function racingMe(){return live&&me.joined&&state.phase==='racing';}
 
@@ -597,7 +633,7 @@ function drawScene(cv,track,list,opt,now){
     const o=off(car),p=pose(car,now),cx=(p.x+.5)*ts+o[0],cy=(p.y+.5)*ts+o[1];
     const mine=car.uid===opt.me,act=active(car),big=act&&opt.labels&&total>1?1.2:1;
     c.save();
-    if(opt.fade&&!mine)c.globalAlpha=.5;
+    if(opt.fade&&!mine)c.globalAlpha=.28;
     if(mine){c.strokeStyle='#FFFFFF';c.lineWidth=Math.max(2,ts*.05);c.beginPath();c.arc(cx,cy,ts*sc*.56,0,Math.PI*2);c.stroke();}
     else if(opt.labels&&act){c.strokeStyle='#FFFFFF';c.lineWidth=Math.max(2,ts*.05);c.beginPath();c.arc(cx,cy,ts*sc*big*.56,0,Math.PI*2);c.stroke();}
     c.translate(cx,cy);c.rotate(p.a*Math.PI/180);c.scale(ts*sc*big,ts*sc*big);
@@ -840,7 +876,7 @@ function cleanPlayer(v){
 }
 function cleanState(v){
   v=v||{};
-  return {phase:v.phase==='racing'?'racing':'lobby',raceId:String(v.raceId||'r0').slice(0,24),track:Math.min(TRACKS.length-1,Math.max(1,v.track|0||1)),startedAt:typeof v.startedAt==='number'?v.startedAt:Date.now()};
+  return {phase:v.phase==='racing'?'racing':'lobby',raceId:String(v.raceId||'r0').slice(0,24),track:Math.min(TRACKS.length,Math.max(1,v.track|0||1)),seed:v.seed|0,startedAt:typeof v.startedAt==='number'?v.startedAt:Date.now()};
 }
 function applyDoc(c){
   const tr=raceTrack(),p=c.doc;if(!p)return;
@@ -1064,6 +1100,7 @@ function buildStatic(){
     b.addEventListener('click',function(){me.col=c[0];applyIdentity();});cl.append(b);});
   const pt=$('pTrack'),tt=$('tTrack');
   TRACKS.forEach(function(t,i){const o=el('option',null,t.name);o.value=String(i);pt.append(o);if(i>0){const o2=el('option',null,t.name);o2.value=String(i);tt.append(o2);}});
+  {const o3=el('option',null,'Willekeurige baan (eenvoudig)');o3.value=String(TRACKS.length);tt.append(o3);}
   pt.addEventListener('change',function(){if(busy){pt.value=String(practiceIdx);return;}practiceIdx=+pt.value;setCarPos(pcar,practiceTrack().start);say(practiceTrack().hint);refreshAll();});
   $('btnRun').addEventListener('click',run);
   $('btnClear').addEventListener('click',function(){if(!busy)setProg([]);});
