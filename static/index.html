@@ -14,7 +14,7 @@ input[type=password]{background:var(--panel2);border:1px solid var(--line);borde
 /* Layout: pitmuur. Links de baan met de tijdwaarneming, rechts de werkplaats waar de reeks wordt gebouwd; op een telefoon staan ze onder elkaar. */
 :root{
   --bg:#ECEFF2;--panel:#FFFFFF;--panel2:#F4F6F8;--ink:#16202A;--muted:#566472;--line:#CCD4DB;
-  --accent:#D4283C;--accent-ink:#FFFFFF;--accent-deep:#9F1A2A;
+  --accent:#D4283C;--accent-ink:#FFFFFF;--accent-deep:#9F1A2A;--here:#13703F;--here-bg:#E2F5E9;--here-ink:#FFFFFF;
   --move:#2B66D4;--move-ink:#FFFFFF;--loop:#F0A62B;--loop-ink:#221500;--logic:#17805F;--logic-ink:#FFFFFF;
   --grass:#74AC6C;--grass2:#6BA363;--asphalt:#3D444D;--kerb:#D4283C;
   --code-bg:#16202A;--code-fg:#E4EBF1;--code-dim:#8FA0B0;--code-run:#34485C;
@@ -25,7 +25,7 @@ input[type=password]{background:var(--panel2);border:1px solid var(--line);borde
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
     --bg:#11171D;--panel:#1A222A;--panel2:#212B34;--ink:#E7ECF0;--muted:#9BA8B4;--line:#33404B;
-    --accent:#F0485A;--accent-ink:#1A0508;--accent-deep:#A92537;
+    --accent:#F0485A;--accent-ink:#1A0508;--accent-deep:#A92537;--here:#4ADE94;--here-bg:#11301F;--here-ink:#06210F;
     --grass:#3B6A40;--grass2:#35623A;--asphalt:#4A525B;--kerb:#E0354A;
     --code-bg:#0B1015;--code-fg:#E4EBF1;--code-dim:#8194A6;--code-run:#2B3D4F;
     color-scheme:dark;
@@ -33,7 +33,7 @@ input[type=password]{background:var(--panel2);border:1px solid var(--line);borde
 }
 :root[data-theme="dark"]{
   --bg:#11171D;--panel:#1A222A;--panel2:#212B34;--ink:#E7ECF0;--muted:#9BA8B4;--line:#33404B;
-  --accent:#F0485A;--accent-ink:#1A0508;--accent-deep:#A92537;
+  --accent:#F0485A;--accent-ink:#1A0508;--accent-deep:#A92537;--here:#4ADE94;--here-bg:#11301F;--here-ink:#06210F;
   --grass:#3B6A40;--grass2:#35623A;--asphalt:#4A525B;--kerb:#E0354A;
   --code-bg:#0B1015;--code-fg:#E4EBF1;--code-dim:#8194A6;--code-run:#2B3D4F;
   color-scheme:dark;
@@ -102,7 +102,8 @@ input[type=text]{width:100%;max-width:260px}
 .ws{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:150px}
 .slot{display:block;width:100%;height:12px;border:0;background:transparent;border-radius:6px;padding:0;position:relative}
 .slot:hover::after{content:"";position:absolute;left:0;right:0;top:5px;height:2px;background:var(--muted)}
-.slot.on{height:auto;margin:3px 0;padding:5px 10px;border:2px dashed var(--accent);color:var(--accent);font-size:.82rem;font-weight:600;text-align:left;background:var(--panel)}
+.slot.on{height:auto;margin:3px 0;padding:6px 10px;border:2px dashed var(--here);color:var(--here);font-size:.85rem;font-weight:600;text-align:left;background:var(--here-bg)}
+.slot.on::before{content:"+";display:inline-block;margin-right:8px;font-weight:700;font-size:1.15em;line-height:1}
 .slot.on:hover::after{display:none}
 .block{border-radius:8px;position:relative;width:fit-content;max-width:100%;min-width:150px}
 .block::after{content:"";position:absolute;left:16px;bottom:-5px;width:22px;height:5px;border-radius:0 0 5px 5px;background:inherit;z-index:1}
@@ -177,8 +178,8 @@ tr.moving td:first-child{box-shadow:inset 5px 0 0 var(--accent)}
 .ghost{position:fixed;left:0;top:0;z-index:50;pointer-events:none;border-radius:8px;padding:7px 12px;font-weight:600;box-shadow:0 6px 18px rgba(0,0,0,.3);white-space:nowrap}
 .ws.dropping .slot::after{content:"";position:absolute;left:0;right:0;top:5px;height:2px;background:var(--line)}
 .ws.dropping .slot.on::after{display:none}
-.ws.dropping .slot.drop::after{display:block;top:2px;height:8px;border-radius:4px;background:var(--accent)}
-.ws.dropping .slot.on.drop{background:var(--accent);color:var(--accent-ink);border-style:solid}
+.ws.dropping .slot.drop::after{display:block;top:2px;height:8px;border-radius:4px;background:var(--here)}
+.ws.dropping .slot.on.drop{background:var(--here);color:var(--here-ink);border-style:solid}
 .ws.dropping .slot.on.drop::after{display:none}
 body.dragging-now{user-select:none;-webkit-user-select:none;cursor:grabbing}
 .sticky{display:flex;flex-direction:column;gap:14px}
