@@ -115,6 +115,17 @@ svg{display:block;width:100%;height:auto;max-width:100%}
 .netgrid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:14px;align-items:start}
 .net .wire{stroke:var(--line);stroke-width:4;fill:none;stroke-linecap:round}
 .net .wire.hot{stroke:var(--here);stroke-width:5}
+/* Een open verbinding: een stippellijn die blijft stromen. */
+.net .wire.open{stroke:var(--muted);stroke-dasharray:10 8;animation:flow 1.8s linear infinite}
+.net .wire.open.hot{stroke:var(--here)}
+@keyframes flow{to{stroke-dashoffset:-36}}
+.net .ping{fill:var(--muted);stroke:var(--panel);stroke-width:1.5}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:.9rem;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:8px}
+.legend i{display:inline-block}
+.legend .lg-open{width:34px;border-top:4px dashed var(--muted)}
+.legend .lg-ping{width:10px;height:10px;border-radius:50%;background:var(--muted)}
+.legend .lg-env{width:22px;height:14px;border:2px solid var(--accent);border-radius:3px;background:#FFFFFF}
 .net .box{fill:var(--panel2);stroke:var(--muted);stroke-width:1.5}
 .net .box.hot{stroke:var(--here);stroke-width:3.5;fill:var(--here-bg)}
 .net .encl{fill:none;stroke:var(--muted);stroke-width:1.5;stroke-dasharray:6 5}
@@ -154,7 +165,7 @@ dl.gloss dd{margin:0;color:var(--muted)}
   dl.gloss{grid-template-columns:minmax(0,1fr)}
 }
 @media (max-width:520px){.four,.layers{grid-template-columns:minmax(0,1fr)}}
-@media (prefers-reduced-motion:reduce){.trk .car{transition:none}}
+@media (prefers-reduced-motion:reduce){.trk .car{transition:none}.net .wire.open{animation:none}}
 </style>
 </head>
 <body>
@@ -221,6 +232,11 @@ dl.gloss dd{margin:0;color:var(--muted)}
     <div class="netgrid">
       <div class="panel">
         <div id="nDiagram"></div>
+        <div class="legend" id="nLegend">
+          <span><i class="lg-env"></i>een bericht</span>
+          <span><i class="lg-open"></i>een verbinding die open blijft</span>
+          <span><i class="lg-ping"></i>seintje: is de lijn er nog?</span>
+        </div>
         <p class="say" id="nSay" role="status" aria-live="polite"></p>
         <div><h3>Wat er over de lijn gaat</h3><div class="code" id="nMsg" style="margin-top:8px"></div></div>
         <div class="terms" id="nTerms" aria-label="Begrippen in deze stap"></div>
@@ -239,6 +255,7 @@ dl.gloss dd{margin:0;color:var(--muted)}
         <div><dt>DNS</dt><dd>Het telefoonboek van internet: het zet een naam om in een IP-adres.</dd></div>
         <div><dt>HTTP en HTTPS</dt><dd>De afspraak waarmee een browser een pagina opvraagt. Met de S erbij is het verkeer versleuteld.</dd></div>
         <div><dt>WebSocket</dt><dd>Een verbinding die open blijft, zodat beide kanten op elk moment iets kunnen sturen.</dd></div>
+        <div><dt>Ping en pong</dt><dd>Een leeg seintje heen en een antwoord terug. Zo merkt de server het als een telefoon stilletjes is weggevallen.</dd></div>
         <div><dt>JSON</dt><dd>Een manier om gegevens als tekst op te schrijven, zodat elk programma ze kan lezen.</dd></div>
         <div><dt>Poort</dt><dd>Het nummer van de deur waarachter een programma op de server luistert. Webpagina's gebruiken meestal 80 of 443.</dd></div>
       </dl>
@@ -463,9 +480,9 @@ function nsteps(){
      msg:pi?'GET / HTTP/1.1\nHost: 10.42.0.1\n\nHTTP/1.1 200 OK\nContent-Type: text/html\n(de pagina, ongeveer 85 kB)':'DNS:  blokkenrace.onrender.com  ->  een IP-adres\n\nGET / HTTP/1.1   (versleuteld met HTTPS)\nHost: blokkenrace.onrender.com\n\nHTTP/1.1 200 OK\n(de pagina, ongeveer 85 kB)',
      terms:pi?['HTTP','Poort','Client en server']:['DNS','HTTPS','Client en server'],hot:['phone-wifi','wifi-server'],boxes:['phone','server'],anim:[[['phone','wifi','server']],[['server','wifi','phone']]]},
     {t:'Een vaste lijn openen',
-     say:'Een gewone pagina haal je één keer op en dan is het contact voorbij. Voor een race is dat te traag. Daarom opent de pagina een WebSocket: een lijn die open blijft en waarover beide kanten op elk moment iets kunnen sturen. De server antwoordt met de stand van de race.',
-     msg:'{"type":"hello","pid":"k3x9q2mfa81bz0wd"}\n\n{"type":"init",\n "state":{"phase":"lobby","track":1},\n "players":{ ...iedereen die al meedoet... }}',
-     terms:['WebSocket','JSON'],hot:['phone-wifi','wifi-server','screen-wifi','others-wifi'],boxes:['phone','screen','others','server'],anim:[[['phone','wifi','server'],['screen','wifi','server'],['others','wifi','server']],[['server','wifi','phone'],['server','wifi','screen'],['server','wifi','others']]]},
+     say:'Een gewone pagina haal je één keer op en dan is het contact voorbij. Voor een race is dat te traag. Daarom opent de pagina een WebSocket: een lijn die open blijft en waarover beide kanten op elk moment iets kunnen sturen. Er gaat alleen een bericht over de lijn als er iets te melden is. Om te controleren of de lijn er nog is, stuurt de server elke 20 seconden een klein seintje (ping) en antwoordt jouw apparaat (pong). In de tekening gaat dat sneller.',
+     msg:'{"type":"hello","pid":"k3x9q2mfa81bz0wd"}\n\n{"type":"init",\n "state":{"phase":"lobby","track":1},\n "players":{ ...iedereen die al meedoet... }}\n\ndaarna blijft de lijn open; elke 20 seconden:\nserver  ->  ping\nclient  ->  pong',
+     terms:['WebSocket','JSON','Ping en pong'],hot:['phone-wifi','wifi-server','screen-wifi','others-wifi'],boxes:['phone','screen','others','server'],anim:[[['phone','wifi','server'],['screen','wifi','server'],['others','wifi','server']],[['server','wifi','phone'],['server','wifi','screen'],['server','wifi','others']]]},
     {t:'Jij drukt op Uitvoeren',
      say:'Je telefoon rekent zelf uit waar je voertuig uitkomt. Daarna stuurt hij één klein bericht naar de server: waar je begon, welke blokken je gebruikte en waar je eindigde. Er gaat geen filmpje over de lijn, alleen deze paar regels tekst.',
      msg:'{"type":"player","doc":{\n  "name":"Bliksem","veh":"robot","seq":3,\n  "from":{"x":1,"y":1,"d":1},\n  "prog":[{"t":"fwd","n":3},{"t":"right"},{"t":"fwd","n":2}],\n  "to":{"x":4,"y":3,"d":2},\n  "fin":false}}',
@@ -509,7 +526,7 @@ function buildNet(){
   node('wifi','wifi',pi?'Wifi-hotspot':'Wifi van school',pi?'deelt adressen uit':'toegang tot internet');
   if(!pi)node('net','net','Internet','tussenstations',112);
   node('server','server','Raceserver',pi?'10.42.0.1, poort 80':'datacenter, poort 443',pi?118:136);
-  s.append(sv('g',{id:'pkts'}));
+  s.append(sv('g',{id:'pings'}),sv('g',{id:'pkts'}));pingToken++;
   host.append(s);
 }
 function route(r){ /* in de cloud loopt de lijn tussen wifi en server via internet; de tekening houdt een rechte lijn */
@@ -542,10 +559,37 @@ function playNet(){
   };
   runStage();
 }
+/* Seintjes over de open lijn: van de server naar elk apparaat en weer terug. */
+let pingToken=0;
+function pingPulse(){
+  const layer=$('pings');if(!layer||reduced)return;
+  const token=++pingToken;layer.textContent='';
+  const legs=[[['server','wifi','phone'],['server','wifi','screen'],['server','wifi','others']],[['phone','wifi','server'],['screen','wifi','server'],['others','wifi','server']]];
+  let stage=0;
+  const run=function(){
+    if(token!==pingToken||stage>=legs.length)return;
+    const routes=legs[stage].map(route),dots=routes.map(function(pts){const c=sv('circle',{r:4.5,class:'ping',cx:pts[0][0],cy:pts[0][1]});layer.append(c);return c;});
+    const t0=performance.now(),segMs=900;
+    const frame=function(now){
+      if(token!==pingToken){dots.forEach(function(d){d.remove();});return;}
+      let busy=false;
+      routes.forEach(function(pts,i){
+        const total=(pts.length-1)*segMs,t=Math.max(0,Math.min(total,now-t0));if(t<total)busy=true;
+        const k=Math.min(pts.length-2,Math.floor(t/segMs)),f=Math.min(1,(t-k*segMs)/segMs);
+        dots[i].setAttribute('cx',pts[k][0]+(pts[k+1][0]-pts[k][0])*f);dots[i].setAttribute('cy',pts[k][1]+(pts[k+1][1]-pts[k][1])*f);
+      });
+      if(busy)requestAnimationFrame(frame);else{dots.forEach(function(d){d.remove();});stage++;setTimeout(run,200);}
+    };
+    requestAnimationFrame(frame);
+  };
+  run();
+}
+setInterval(function(){if(ni>=2&&!$('netwerk').hidden&&!document.hidden)pingPulse();},6000);
 function showNet(play){
   const steps=nsteps(),st=steps[ni];
   document.querySelectorAll('#nSteps button').forEach(function(b,i){if(i===ni)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current');b.lastChild.textContent=steps[i].t;});
-  document.querySelectorAll('#nDiagram .wire').forEach(function(w){w.classList.toggle('hot',st.hot.indexOf(w.dataset.w)>=0);});
+  document.querySelectorAll('#nDiagram .wire').forEach(function(w){w.classList.toggle('hot',st.hot.indexOf(w.dataset.w)>=0);w.classList.toggle('open',ni>=2);});
+  if(ni<2){pingToken++;const pl=$('pings');if(pl)pl.textContent='';}
   document.querySelectorAll('#nDiagram .box').forEach(function(b){b.classList.toggle('hot',st.boxes.indexOf(b.dataset.b)>=0);});
   $('nSay').textContent=st.say;$('nMsg').textContent=st.msg;
   const tm=$('nTerms');tm.textContent='';st.terms.forEach(function(t){tm.append(el('span','term',t));});
