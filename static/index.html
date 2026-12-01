@@ -156,13 +156,20 @@ tr.self td{background:var(--panel2)}
   .clock{font-size:1.8rem}
 }
 .sticky{display:flex;flex-direction:column;gap:14px}
+.slot.on{scroll-margin:130px 0 40px}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
-@media (min-width:861px){.ride>.col:first-child{position:sticky;top:12px}}
+@media (min-width:861px){.ride>.col:first-child{position:sticky;top:12px}.paldock{position:sticky;top:0;z-index:4;background:var(--bg);padding:12px 0 10px}}
 @media (max-width:860px){
   .ride{display:flex;flex-direction:column;gap:14px}
   .ride>.col{display:contents}
   .sticky{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);gap:6px;padding:6px 0 8px;border-bottom:1px solid var(--line)}
-  #rCanvas{width:min(100%,calc(30vh*var(--ar,1.6)));margin:0 auto}
+  #rCanvas{width:min(100%,calc(26vh*var(--ar,1.6)));margin:0 auto}
+  .paldock{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--panel);border-top:1px solid var(--line);padding:8px max(12px,env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px))}
+  .paldock h3{display:none}
+  .paldock .palette{margin-top:0!important;gap:5px}
+  .paldock .pal{font-size:.86rem;padding:7px 9px}
+  main.wrap{padding-bottom:150px}
+  .slot.on{scroll-margin:calc(26vh + 150px) 0 170px}
   .sticky .stats{grid-template-columns:repeat(5,minmax(0,1fr))}
   .sticky .stats div{padding:3px 6px;border-bottom:0}
   .sticky .stats dt{font-size:.6rem}
@@ -235,7 +242,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
           <button class="btn" id="btnEdit" type="button" style="margin-left:auto">Wijzig</button>
         </div>
 
-        <div>
+        <div class="paldock">
           <h3>Blokken</h3>
           <div class="palette" id="palette" style="margin-top:8px"></div>
         </div>
@@ -610,6 +617,7 @@ function insert(kind){
   cursor.list.splice(cursor.idx,0,b);
   if(b.body)cursor={list:b.body,idx:0};else cursor.idx++;
   renderWS();
+  const a=$('ws').querySelector('.slot.on');if(a&&a.scrollIntoView)a.scrollIntoView({block:'nearest'});
 }
 function removeBlock(list,i){
   if(busy)return;
