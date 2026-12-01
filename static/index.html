@@ -557,6 +557,15 @@ const VEH={
     c.fillStyle=col;rr(c,-.13,-.3,.26,.62,.12);c.fillStyle=TYRE;rr(c,-.26,-.31,.52,.07,.03);c.fillStyle='rgba(0,0,0,.35)';rr(c,-.09,.0,.18,.24,.07);}},
   fatbike:{label:'Fatbike',draw:function(c,col){c.fillStyle=TYRE;rr(c,-.11,-.5,.22,.3,.08);rr(c,-.11,.2,.22,.3,.08);
     c.fillStyle=col;rr(c,-.05,-.28,.1,.56,.04);rr(c,-.1,-.17,.2,.17,.04);c.fillStyle=TYRE;rr(c,-.27,-.31,.54,.06,.03);c.fillStyle='rgba(0,0,0,.45)';rr(c,-.09,.04,.18,.2,.07);}},
+  robot:{label:'Robot',draw:function(c,col){c.fillStyle=TYRE;rr(c,-.37,-.32,.13,.66,.06);rr(c,.24,-.32,.13,.66,.06);
+    c.fillStyle=col;rr(c,-.25,-.26,.5,.58,.09);c.fillStyle='#DDE3E8';rr(c,-.17,-.46,.34,.24,.06);
+    c.fillStyle=TYRE;c.beginPath();c.arc(-.075,-.35,.04,0,Math.PI*2);c.arc(.075,-.35,.04,0,Math.PI*2);c.fill();
+    c.fillStyle='rgba(255,255,255,.75)';c.beginPath();c.arc(0,.02,.08,0,Math.PI*2);c.fill();c.fillStyle='rgba(0,0,0,.3)';rr(c,-.14,.16,.28,.06,.02);}},
+  zonnewagen:{label:'Zonnewagen',draw:function(c,col){c.fillStyle=TYRE;rr(c,-.33,-.26,.08,.17,.03);rr(c,.25,-.26,.08,.17,.03);rr(c,-.33,.2,.08,.17,.03);rr(c,.25,.2,.08,.17,.03);
+    c.fillStyle=col;c.beginPath();c.moveTo(0,-.5);c.quadraticCurveTo(.31,-.44,.29,-.1);c.lineTo(.29,.4);c.quadraticCurveTo(0,.5,-.29,.4);c.lineTo(-.29,-.1);c.quadraticCurveTo(-.31,-.44,0,-.5);c.closePath();c.fill();
+    c.fillStyle='#15233F';rr(c,-.22,-.1,.44,.5,.03);c.fillStyle='#3560A8';
+    for(let i=0;i<3;i++)for(let j=0;j<4;j++)c.fillRect(-.2+i*.137,-.08+j*.118,.117,.098);
+    c.fillStyle=GLASS;c.beginPath();c.ellipse(0,-.27,.1,.12,0,0,Math.PI*2);c.fill();}},
   raket:{label:'Raket',draw:function(c,col){c.fillStyle='#F2B134';c.beginPath();c.moveTo(-.1,.34);c.lineTo(0,.5);c.lineTo(.1,.34);c.closePath();c.fill();
     c.fillStyle=TYRE;c.beginPath();c.moveTo(-.18,.1);c.lineTo(-.36,.38);c.lineTo(-.18,.34);c.closePath();c.fill();c.beginPath();c.moveTo(.18,.1);c.lineTo(.36,.38);c.lineTo(.18,.34);c.closePath();c.fill();
     c.fillStyle=col;c.beginPath();c.moveTo(0,-.5);c.quadraticCurveTo(.2,-.3,.18,-.05);c.lineTo(.18,.36);c.lineTo(-.18,.36);c.lineTo(-.18,-.05);c.quadraticCurveTo(-.2,-.3,0,-.5);c.closePath();c.fill();
