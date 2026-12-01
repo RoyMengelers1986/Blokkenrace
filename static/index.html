@@ -14,7 +14,7 @@ input[type=password]{background:var(--panel2);border:1px solid var(--line);borde
 /* Layout: pitmuur. Links de baan met de tijdwaarneming, rechts de werkplaats waar de reeks wordt gebouwd; op een telefoon staan ze onder elkaar. */
 :root{
   --bg:#ECEFF2;--panel:#FFFFFF;--panel2:#F4F6F8;--ink:#16202A;--muted:#566472;--line:#CCD4DB;
-  --accent:#D4283C;--accent-ink:#FFFFFF;
+  --accent:#D4283C;--accent-ink:#FFFFFF;--accent-deep:#9F1A2A;
   --move:#2B66D4;--move-ink:#FFFFFF;--loop:#F0A62B;--loop-ink:#221500;--logic:#17805F;--logic-ink:#FFFFFF;
   --grass:#74AC6C;--grass2:#6BA363;--asphalt:#3D444D;--kerb:#D4283C;
   --code-bg:#16202A;--code-fg:#E4EBF1;--code-dim:#8FA0B0;--code-run:#34485C;
@@ -25,7 +25,7 @@ input[type=password]{background:var(--panel2);border:1px solid var(--line);borde
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
     --bg:#11171D;--panel:#1A222A;--panel2:#212B34;--ink:#E7ECF0;--muted:#9BA8B4;--line:#33404B;
-    --accent:#F0485A;--accent-ink:#1A0508;
+    --accent:#F0485A;--accent-ink:#1A0508;--accent-deep:#A92537;
     --grass:#3B6A40;--grass2:#35623A;--asphalt:#4A525B;--kerb:#E0354A;
     --code-bg:#0B1015;--code-fg:#E4EBF1;--code-dim:#8194A6;--code-run:#2B3D4F;
     color-scheme:dark;
@@ -33,7 +33,7 @@ input[type=password]{background:var(--panel2);border:1px solid var(--line);borde
 }
 :root[data-theme="dark"]{
   --bg:#11171D;--panel:#1A222A;--panel2:#212B34;--ink:#E7ECF0;--muted:#9BA8B4;--line:#33404B;
-  --accent:#F0485A;--accent-ink:#1A0508;
+  --accent:#F0485A;--accent-ink:#1A0508;--accent-deep:#A92537;
   --grass:#3B6A40;--grass2:#35623A;--asphalt:#4A525B;--kerb:#E0354A;
   --code-bg:#0B1015;--code-fg:#E4EBF1;--code-dim:#8194A6;--code-run:#2B3D4F;
   color-scheme:dark;
@@ -184,9 +184,11 @@ body.dragging-now{user-select:none;-webkit-user-select:none;cursor:grabbing}
 .sticky{display:flex;flex-direction:column;gap:14px}
 /* Bediening staat in een rustige balk met ronde knoppen; codeblokken zijn gekleurd en hebben een nokje. */
 .runrow{margin-top:14px;padding:8px;background:var(--panel2);border:1px solid var(--line);border-radius:14px;gap:8px}
-.runrow .btn{border-radius:999px}
-.runrow #btnClear{background:var(--line);color:var(--ink);border:1px solid var(--muted);padding:10px 18px;box-shadow:0 2px 0 var(--muted)}
-.runrow #btnClear:active{transform:translateY(1px);box-shadow:0 1px 0 var(--muted)}
+.runrow .btn{border-radius:999px;font-family:var(--f-body);font-size:1rem;font-weight:600;letter-spacing:0;text-transform:none;padding:10px 18px;border:1px solid var(--muted);box-shadow:0 2px 0 var(--muted)}
+.runrow .btn:active:not(:disabled){transform:translateY(1px);box-shadow:0 1px 0 var(--muted)}
+.runrow #btnClear{background:var(--line);color:var(--ink)}
+.runrow #btnRun{background:var(--accent);color:var(--accent-ink);border-color:var(--accent-deep);box-shadow:0 2px 0 var(--accent-deep)}
+.runrow #btnRun:active:not(:disabled){box-shadow:0 1px 0 var(--accent-deep)}
 .runrow #btnClear::before{content:"\00D7";margin-right:.4em;font-weight:700}
 .play::before{content:"";display:inline-block;border-style:solid;border-width:.36em 0 .36em .62em;border-color:transparent transparent transparent currentColor;margin-right:.55em}
 .pal{position:relative;margin-bottom:4px}
@@ -205,7 +207,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
   .paldock .pal{font-size:.86rem;padding:7px 9px}
   .paldock{display:flex;flex-direction:column-reverse;gap:7px}
   .runrow{margin-top:0;flex-wrap:nowrap;padding:6px}
-  .runrow .go{flex:1 1 auto;padding:9px 12px}
+  .runrow .go{flex:1 1 auto}
   .runrow .btn{white-space:nowrap}
   main.wrap{padding-bottom:222px}
   .slot.on{scroll-margin:calc(26vh + 150px) 0 242px}
