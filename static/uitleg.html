@@ -120,7 +120,8 @@ svg{display:block;width:100%;height:auto;max-width:100%}
 .net .encl{fill:none;stroke:var(--muted);stroke-width:1.5;stroke-dasharray:6 5}
 .net text{fill:var(--ink);font-family:var(--f-body);font-size:13px;font-weight:600;text-anchor:middle}
 .net .sub{fill:var(--muted);font-size:11.5px;font-weight:500}
-.net .pkt{fill:var(--accent);stroke:var(--panel);stroke-width:2}
+.net .env rect{fill:#FFFFFF;stroke:var(--accent);stroke-width:2.2}
+.net .env path{fill:none;stroke:var(--accent);stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}
 .net .glyph{fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .steplist{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none;counter-reset:s}
 .steplist button{counter-increment:s;width:100%;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-weight:600;display:flex;gap:10px;align-items:baseline}
@@ -209,11 +210,11 @@ dl.gloss dd{margin:0;color:var(--muted)}
   <section id="netwerk">
     <span class="kicker">Deel 2 · Security &amp; Cloud</span>
     <h2>Hoe komt jouw zet op het grote scherm?</h2>
-    <p>Jouw telefoon en het grote scherm zijn twee verschillende computers. Ze praten niet rechtstreeks met elkaar: alles loopt via een server. Kies hoe de race is opgezet en volg een bericht van stap tot stap.</p>
+    <p>Jouw telefoon en het grote scherm zijn twee verschillende computers. Ze praten niet rechtstreeks met elkaar: alles loopt via een server. Volg de envelop van stap tot stap. Het voorbeeld gaat uit van een server op internet; dezelfde race kan ook zonder internet op een Raspberry Pi in de klas.</p>
     <div class="row">
       <div class="seg" id="modePick" role="group" aria-label="Opstelling">
-        <button type="button" data-m="pi" aria-pressed="true">In de klas op een Raspberry Pi</button>
-        <button type="button" data-m="cloud" aria-pressed="false">Via internet in de cloud</button>
+        <button type="button" data-m="cloud" aria-pressed="true">Via internet in de cloud</button>
+        <button type="button" data-m="pi" aria-pressed="false">Kan ook: op een Raspberry Pi in de klas</button>
       </div>
       <button class="btn" id="nPlay" type="button">Bericht opnieuw versturen</button>
     </div>
@@ -449,7 +450,7 @@ function initProgram(){
 
 /* =================== Deel 2: het netwerk =================== */
 const POS={phone:[105,62],screen:[105,160],others:[105,258],wifi:[330,160],net:[462,160],server:[600,160]};
-let mode='pi',ni=0,animToken=0;
+let mode='cloud',ni=0,animToken=0;
 function nsteps(){
   const pi=mode==='pi';
   return [
@@ -506,8 +507,8 @@ function buildNet(){
   node('screen','screen','Groot scherm',pi?'10.42.0.12':'client',150);
   node('others','phone','Andere telefoons','clients',150);
   node('wifi','wifi',pi?'Wifi-hotspot':'Wifi van school',pi?'deelt adressen uit':'toegang tot internet');
-  if(!pi)node('net','net','Internet','veel tussenstations',104);
-  node('server','server','Raceserver',pi?'10.42.0.1, poort 80':'datacenter, poort 443');
+  if(!pi)node('net','net','Internet','tussenstations',112);
+  node('server','server','Raceserver',pi?'10.42.0.1, poort 80':'datacenter, poort 443',pi?118:136);
   s.append(sv('g',{id:'pkts'}));
   host.append(s);
 }
@@ -520,18 +521,22 @@ function playNet(){
   let stage=0;
   const runStage=function(){
     if(token!==animToken||stage>=st.anim.length)return;
-    const routes=st.anim[stage].map(route),dots=routes.map(function(pts){const c=sv('circle',{r:8,class:'pkt',cx:pts[0][0],cy:pts[0][1]});layer.append(c);return c;});
-    const t0=performance.now(),segMs=650;
+    const routes=st.anim[stage].map(route),dots=routes.map(function(pts){
+      /* een envelop: het bericht dat over de lijn reist */
+      const g=sv('g',{class:'env',transform:'translate('+pts[0][0]+','+pts[0][1]+')'});
+      g.append(sv('rect',{x:-15,y:-10,width:30,height:20,rx:3}),sv('path',{d:'M-15,-9 L0,3 L15,-9'}));
+      layer.append(g);return g;});
+    const t0=performance.now(),segMs=1400;
     const frame=function(now){
       if(token!==animToken)return;
       let busy=false;
       routes.forEach(function(pts,i){
         const total=(pts.length-1)*segMs,t=Math.max(0,Math.min(total,now-t0));if(t<total)busy=true;
         const k=Math.min(pts.length-2,Math.floor(t/segMs)),f=Math.min(1,(t-k*segMs)/segMs);
-        dots[i].setAttribute('cx',pts[k][0]+(pts[k+1][0]-pts[k][0])*f);dots[i].setAttribute('cy',pts[k][1]+(pts[k+1][1]-pts[k][1])*f);
+        dots[i].setAttribute('transform','translate('+(pts[k][0]+(pts[k+1][0]-pts[k][0])*f)+','+(pts[k][1]+(pts[k+1][1]-pts[k][1])*f)+')');
       });
       if(busy)requestAnimationFrame(frame);
-      else{dots.forEach(function(d){d.remove();});stage++;setTimeout(runStage,180);}
+      else{dots.forEach(function(d){d.remove();});stage++;setTimeout(runStage,400);}
     };
     requestAnimationFrame(frame);
   };
