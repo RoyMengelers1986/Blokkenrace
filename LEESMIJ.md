@@ -8,6 +8,7 @@ Een klassikale race waarin studenten met visuele blokken een voertuig over een p
 |---|---|
 | `server.py` | De raceserver (Python, met aiohttp). |
 | `static/index.html` | De pagina voor studenten en het grote scherm. |
+| `static/uitleg.html` | Uitleg voor de klas: programma, netwerk en de vier richtingen. Te openen via de docentknoppen of op `/uitleg.html`. |
 | `static/qrcode.min.js` | Bibliotheek voor de QR-code (qrcodejs, MIT-licentie). |
 | `install.sh` | Installeert de server als dienst die vanzelf start. |
 | `requirements.txt`, `render.yaml` | Voor online hosten bij Render. |

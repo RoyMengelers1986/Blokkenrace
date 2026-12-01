@@ -90,6 +90,7 @@ input[type=text]{width:100%;max-width:260px}
 .btn{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 14px;font-weight:600}
 .btn.go{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-family:var(--f-display);font-size:1.2rem;letter-spacing:.05em;text-transform:uppercase;padding:8px 22px}
 .btn:disabled{opacity:.45;cursor:not-allowed}
+a.btn{text-decoration:none;display:inline-block}
 .me{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
 .me canvas{width:40px;height:40px}
 .me strong{font-size:1.05rem}
@@ -325,6 +326,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
       <button class="btn go" id="tStart" type="button">Start de race</button>
       <button class="btn" id="tStop" type="button">Stop en terug naar de startopstelling</button>
       <button class="btn" id="tClear" type="button">Verwijder alle rijders</button>
+      <a class="btn" id="tHelp" href="uitleg.html" target="_blank" rel="noopener">Uitleg voor de klas</a>
     </div>
     <form class="panel teacher" id="pinBox" hidden>
       <div>

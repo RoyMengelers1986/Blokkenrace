@@ -1,0 +1,547 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Achter de Blokkenrace</title>
+<link rel="icon" href="data:,">
+<style>
+body{margin:0}
+img{max-width:100%}
+[hidden]{display:none!important}
+/* Layout: een uitlegpagina in drie delen, van binnen naar buiten: eerst het programma, dan het netwerk, dan de mensen. Elk deel heeft een stappenknop en een tekening die meebeweegt. */
+:root{
+  --bg:#ECEFF2;--panel:#FFFFFF;--panel2:#F4F6F8;--ink:#16202A;--muted:#566472;--line:#CCD4DB;
+  --accent:#D4283C;--accent-ink:#FFFFFF;
+  --move:#2B66D4;--move-ink:#FFFFFF;--loop:#F0A62B;--loop-ink:#221500;--logic:#17805F;--logic-ink:#FFFFFF;
+  --here:#13703F;--here-bg:#E2F5E9;
+  --grass:#74AC6C;--asphalt:#3D444D;
+  --code-bg:#16202A;--code-fg:#E4EBF1;--code-dim:#8FA0B0;--code-run:#34485C;
+  --f-display:"Barlow Condensed","Arial Narrow",sans-serif;
+  --f-body:"Barlow","Segoe UI",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#11171D;--panel:#1A222A;--panel2:#212B34;--ink:#E7ECF0;--muted:#9BA8B4;--line:#33404B;
+    --accent:#F0485A;--accent-ink:#1A0508;--here:#4ADE94;--here-bg:#11301F;
+    --grass:#3B6A40;--asphalt:#4A525B;
+    --code-bg:#0B1015;--code-fg:#E4EBF1;--code-dim:#8194A6;--code-run:#2B3D4F;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#11171D;--panel:#1A222A;--panel2:#212B34;--ink:#E7ECF0;--muted:#9BA8B4;--line:#33404B;
+  --accent:#F0485A;--accent-ink:#1A0508;--here:#4ADE94;--here-bg:#11301F;
+  --grass:#3B6A40;--asphalt:#4A525B;
+  --code-bg:#0B1015;--code-fg:#E4EBF1;--code-dim:#8194A6;--code-run:#2B3D4F;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:17px;line-height:1.5}
+.wrap{max-width:1180px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--f-display);font-weight:700;margin:0;text-wrap:balance;letter-spacing:.01em}
+h1{font-size:clamp(2.2rem,6vw,3.4rem);line-height:1;text-transform:uppercase}
+h1 span{color:var(--accent)}
+h2{font-size:clamp(1.7rem,4vw,2.3rem);line-height:1.05}
+h3{font-size:1.05rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+p{margin:0;max-width:68ch}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.muted{color:var(--muted)}
+
+.top{background:var(--panel);border-bottom:1px solid var(--line)}
+.top .wrap{padding-block:28px 22px;display:flex;flex-direction:column;gap:12px}
+.lead{font-size:1.15rem}
+.toc{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.toc a{padding:6px 14px;border:1px solid var(--line);border-radius:999px;background:var(--panel2);color:var(--ink);text-decoration:none;font-weight:600}
+main.wrap{padding-block:8px 64px;display:flex;flex-direction:column;gap:56px}
+section{display:flex;flex-direction:column;gap:18px;padding-top:28px}
+.kicker{font-family:var(--f-display);font-weight:700;font-size:1rem;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{background:var(--panel);border:1px solid var(--muted);border-radius:999px;padding:9px 18px;font-weight:600;box-shadow:0 2px 0 var(--muted)}
+.btn:active:not(:disabled){transform:translateY(1px);box-shadow:0 1px 0 var(--muted)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.seg{display:inline-flex;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:3px;gap:3px;flex-wrap:wrap}
+.seg button{border:0;background:transparent;border-radius:7px;padding:7px 14px;font-weight:600;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--panel)}
+.count{font-variant-numeric:tabular-nums;color:var(--muted);font-weight:600}
+
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.four{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr) minmax(0,1.1fr) minmax(0,1.1fr);gap:14px;align-items:start}
+.say{background:var(--panel);border:1px solid var(--line);border-left:6px solid var(--here);border-radius:10px;padding:12px 16px;font-size:1.08rem;min-height:3.4em}
+.say strong{font-weight:600}
+
+.blk{border-radius:8px;padding:7px 12px;font-weight:600;width:fit-content;position:relative;margin-bottom:6px;border:3px solid transparent}
+.blk.move{background:var(--move);color:var(--move-ink)}
+.blk.loop{background:var(--loop);color:var(--loop-ink)}
+.blk.logic{background:var(--logic);color:var(--logic-ink)}
+.blk.on{border-color:var(--ink);box-shadow:0 0 0 3px var(--here)}
+.code{background:var(--code-bg);color:var(--code-fg);font-family:var(--f-mono);font-size:.84rem;border-radius:10px;padding:12px;overflow-x:auto;white-space:pre;line-height:1.7}
+.code .ln{padding:0 6px;border-radius:4px;width:fit-content;min-width:100%}
+.code .ln.on{background:var(--code-run);box-shadow:inset 3px 0 0 var(--here)}
+svg{display:block;width:100%;height:auto;max-width:100%}
+.flow .node{fill:var(--panel2);stroke:var(--muted);stroke-width:1.5}
+.flow .node.on{fill:var(--here-bg);stroke:var(--here);stroke-width:3.5}
+.flow text{fill:var(--ink);font-family:var(--f-body);font-size:13px;font-weight:600;text-anchor:middle;dominant-baseline:central}
+.flow .lab{fill:var(--muted);font-size:12px;font-weight:600}
+.flow .edge{fill:none;stroke:var(--muted);stroke-width:1.6}
+.flow .ah{fill:var(--muted)}
+.trk .grass{fill:var(--grass)}
+.trk .road{fill:var(--asphalt)}
+.trk .seam{stroke:rgba(255,255,255,.25);stroke-width:1;stroke-dasharray:4 4}
+.trk .car{transition:transform .35s ease}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.idea strong{font-family:var(--f-display);font-size:1.3rem;letter-spacing:.02em}
+.dot{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:8px}
+
+.netgrid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:14px;align-items:start}
+.net .wire{stroke:var(--line);stroke-width:4;fill:none;stroke-linecap:round}
+.net .wire.hot{stroke:var(--here);stroke-width:5}
+.net .box{fill:var(--panel2);stroke:var(--muted);stroke-width:1.5}
+.net .box.hot{stroke:var(--here);stroke-width:3.5;fill:var(--here-bg)}
+.net .encl{fill:none;stroke:var(--muted);stroke-width:1.5;stroke-dasharray:6 5}
+.net text{fill:var(--ink);font-family:var(--f-body);font-size:13px;font-weight:600;text-anchor:middle}
+.net .sub{fill:var(--muted);font-size:11.5px;font-weight:500}
+.net .pkt{fill:var(--accent);stroke:var(--panel);stroke-width:2}
+.net .glyph{fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.steplist{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none;counter-reset:s}
+.steplist button{counter-increment:s;width:100%;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-weight:600;display:flex;gap:10px;align-items:baseline}
+.steplist button::before{content:counter(s);font-family:var(--f-display);font-size:1.2rem;color:var(--muted);min-width:1.1em}
+.steplist button[aria-current="step"]{border-color:var(--here);background:var(--here-bg)}
+.steplist button[aria-current="step"]::before{color:var(--here)}
+.terms{display:flex;flex-wrap:wrap;gap:6px}
+.term{font-size:.85rem;font-weight:600;padding:3px 10px;border-radius:999px;border:1px solid var(--line);background:var(--panel2)}
+dl.gloss{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 24px;margin:0}
+dl.gloss div{min-width:0}
+dl.gloss dt{font-weight:600}
+dl.gloss dd{margin:0;color:var(--muted)}
+
+.roles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.role ul{margin:0;padding-left:1.2em;color:var(--muted);display:flex;flex-direction:column;gap:6px}
+.role h3{color:var(--ink);font-size:1.35rem;letter-spacing:.02em;text-transform:none}
+.role .where{font-size:.8rem;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+.role .q{border-top:1px dashed var(--line);padding-top:10px;font-weight:600}
+.layer{display:inline-block;font-size:.78rem;font-weight:600;padding:2px 9px;border-radius:999px;color:#fff}
+.l1{background:var(--move)}.l2{background:var(--logic)}.l3{background:var(--accent);color:var(--accent-ink)}.l4{background:var(--loop);color:var(--loop-ink)}
+.layers{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.layers .layer{display:block;width:fit-content;margin-top:10px}
+.layers div{border-radius:10px;padding:12px 14px;background:var(--panel);border:1px solid var(--line);border-top-width:6px}
+.layers .a{border-top-color:var(--move)}.layers .b{border-top-color:var(--logic)}.layers .c{border-top-color:var(--accent)}.layers .d{border-top-color:var(--loop)}
+.layers strong{display:block;font-family:var(--f-display);font-size:1.25rem}
+@media (max-width:900px){
+  .four{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .netgrid,.three,.roles{grid-template-columns:minmax(0,1fr)}
+  .layers{grid-template-columns:repeat(2,minmax(0,1fr))}
+  dl.gloss{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:520px){.four,.layers{grid-template-columns:minmax(0,1fr)}}
+@media (prefers-reduced-motion:reduce){.trk .car{transition:none}}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <h1>Achter de Blokken<span>race</span></h1>
+    <p class="lead">Je bouwt een reeks, drukt op Uitvoeren en je voertuig rijdt, ook op het grote scherm. Wat gebeurt er in die ene seconde? Deze pagina laat het in drie delen zien.</p>
+    <nav class="toc" aria-label="Onderdelen">
+      <a href="./#scherm">Terug naar de race</a>
+      <a href="#programma">Het programma</a>
+      <a href="#netwerk">Het netwerk</a>
+      <a href="#rollen">Jouw richting</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section id="programma">
+    <span class="kicker">Deel 1 · Software Engineering</span>
+    <h2>Jouw blokken zijn een programma</h2>
+    <p>Een computer doet precies wat er staat, stap voor stap, van boven naar beneden. Hieronder zie je hetzelfde programma op drie manieren: als blokken, als Python-code en als stroomschema. Loop er met de knoppen doorheen en kijk wat het voertuig doet.</p>
+    <div class="row">
+      <div class="seg" id="exPick" role="group" aria-label="Voorbeeld"></div>
+    </div>
+    <div class="row">
+      <button class="btn" id="pPrev" type="button">Vorige</button>
+      <button class="btn primary" id="pNext" type="button">Volgende stap</button>
+      <button class="btn" id="pPlay" type="button">Afspelen</button>
+      <button class="btn" id="pReset" type="button">Opnieuw</button>
+      <span class="count" id="pCount"></span>
+    </div>
+    <p class="say" id="pSay" role="status" aria-live="polite"></p>
+    <div class="four">
+      <div class="panel"><h3>Blokken</h3><div id="pBlocks"></div></div>
+      <div class="panel"><h3>Python</h3><div class="code" id="pCode"></div></div>
+      <div class="panel"><h3>Stroomschema</h3><div id="pFlow"></div></div>
+      <div class="panel"><h3>De baan</h3><div id="pTrack"></div><p class="muted" id="pIntro" style="font-size:.95rem"></p></div>
+    </div>
+    <div class="three">
+      <div class="panel idea"><strong><span class="dot" style="background:var(--move)"></span>Reeks</strong><p>Opdrachten onder elkaar. De computer voert ze uit in de volgorde waarin ze staan. Zet je twee blokken andersom, dan krijg je een andere route.</p></div>
+      <div class="panel idea"><strong><span class="dot" style="background:var(--loop)"></span>Herhaling</strong><p>Hetzelfde stukje meerdere keren. In het stroomschema zie je een pijl die terugloopt: de lus. Zo wordt een lange route een kort programma.</p></div>
+      <div class="panel idea"><strong><span class="dot" style="background:var(--logic)"></span>Keuze</strong><p>De computer stelt een vraag waarop het antwoord ja of nee is, en kiest daarna een van twee paden. In het stroomschema is dat een ruit.</p></div>
+    </div>
+  </section>
+
+  <section id="netwerk">
+    <span class="kicker">Deel 2 · Security &amp; Cloud</span>
+    <h2>Hoe komt jouw zet op het grote scherm?</h2>
+    <p>Jouw telefoon en het grote scherm zijn twee verschillende computers. Ze praten niet rechtstreeks met elkaar: alles loopt via een server. Kies hoe de race is opgezet en volg een bericht van stap tot stap.</p>
+    <div class="row">
+      <div class="seg" id="modePick" role="group" aria-label="Opstelling">
+        <button type="button" data-m="pi" aria-pressed="true">In de klas op een Raspberry Pi</button>
+        <button type="button" data-m="cloud" aria-pressed="false">Via internet in de cloud</button>
+      </div>
+      <button class="btn" id="nPlay" type="button">Bericht opnieuw versturen</button>
+    </div>
+    <div class="netgrid">
+      <div class="panel">
+        <div id="nDiagram"></div>
+        <p class="say" id="nSay" role="status" aria-live="polite"></p>
+        <div><h3>Wat er over de lijn gaat</h3><div class="code" id="nMsg" style="margin-top:8px"></div></div>
+        <div class="terms" id="nTerms" aria-label="Begrippen in deze stap"></div>
+      </div>
+      <div class="panel">
+        <h3>De reis in zeven stappen</h3>
+        <ol class="steplist" id="nSteps"></ol>
+      </div>
+    </div>
+    <div class="panel">
+      <h3>Begrippen</h3>
+      <dl class="gloss">
+        <div><dt>Client en server</dt><dd>De client vraagt iets, de server levert het. Jouw telefoon en het grote scherm zijn clients.</dd></div>
+        <div><dt>IP-adres</dt><dd>Het adres van een apparaat op het netwerk, zoals 10.42.0.1. Zonder adres kan een bericht nergens heen.</dd></div>
+        <div><dt>DHCP</dt><dd>De dienst die elk nieuw apparaat automatisch een vrij IP-adres geeft.</dd></div>
+        <div><dt>DNS</dt><dd>Het telefoonboek van internet: het zet een naam om in een IP-adres.</dd></div>
+        <div><dt>HTTP en HTTPS</dt><dd>De afspraak waarmee een browser een pagina opvraagt. Met de S erbij is het verkeer versleuteld.</dd></div>
+        <div><dt>WebSocket</dt><dd>Een verbinding die open blijft, zodat beide kanten op elk moment iets kunnen sturen.</dd></div>
+        <div><dt>JSON</dt><dd>Een manier om gegevens als tekst op te schrijven, zodat elk programma ze kan lezen.</dd></div>
+        <div><dt>Poort</dt><dd>Het nummer van de deur waarachter een programma op de server luistert. Webpagina's gebruiken meestal 80 of 443.</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section id="rollen">
+    <span class="kicker">Deel 3 · De vier richtingen</span>
+    <h2>Welke richting past bij jou?</h2>
+    <p>De Blokkenrace is klein, maar bestaat uit dezelfde onderdelen als elke app die je gebruikt. Elk onderdeel hoort bij een richting binnen ICT.</p>
+    <div class="layers">
+      <div class="b"><strong>Alles met code</strong>Het programma dat jouw reeks uitvoert en bepaalt wie er wint.<span class="layer l2">Software Engineering</span></div>
+      <div class="c"><strong>Alles met netwerk</strong>De wifi, de server en de berichten tussen alle apparaten.<span class="layer l3">Security &amp; Cloud</span></div>
+      <div class="a"><strong>Alles met interface en interactie</strong>De pagina op je telefoon: de baan, de blokken, de knoppen.<span class="layer l1">Human Computer Interaction</span></div>
+      <div class="d"><strong>Alles met data</strong>De reeksen, fouten en tijden die bij de server langskomen.<span class="layer l4">Data Engineering</span></div>
+    </div>
+    <div class="roles" id="roles"></div>
+  </section>
+</main>
+
+<script>
+(function(){
+'use strict';
+const $=function(id){return document.getElementById(id);};
+const NS='http://www.w3.org/2000/svg';
+function el(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e;}
+function sv(tag,attrs,txt){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(txt!=null)e.textContent=txt;return e;}
+const reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const DX=[0,1,0,-1],DY=[-1,0,1,0],DIRNAME=['omhoog','naar rechts','omlaag','naar links'];
+
+/* =================== Deel 1: het programma =================== */
+function exReeks(){
+  const steps=[],car={x:1,y:1,d:1};
+  const add=function(node,block,line,text){steps.push({node:node,block:block,line:line,text:text,car:{x:car.x,y:car.y,d:car.d},light:null});};
+  add('s',-1,-1,'Het programma begint bovenaan. Het voertuig staat op de start en kijkt naar rechts.');
+  car.x=3;add('a1',0,0,'Regel 1: vooruit 2. Het voertuig rijdt twee vakjes in de richting waarin het kijkt.');
+  car.d=2;add('a2',1,1,'Regel 2: draai rechts. Het voertuig blijft op zijn vakje staan en kijkt nu omlaag.');
+  car.y=2;add('a3',2,2,'Regel 3: vooruit 1. Eén vakje omlaag, precies op de finish.');
+  add('e',-1,-1,'Er staan geen regels meer. Het programma is klaar.');
+  return {
+    id:'reeks',name:'Reeks',intro:'Drie opdrachten onder elkaar. Elke opdracht wordt precies één keer uitgevoerd.',
+    blocks:[['move',0,'vooruit 2 vakjes'],['move',0,'draai rechts'],['move',0,'vooruit 1 vakje']],
+    py:['vooruit(2)','rechts()','vooruit(1)'],
+    track:{w:5,h:4,road:[[1,1],[2,1],[3,1],[3,2]],start:[1,1],fin:[3,2]},
+    flow:{h:320,nodes:[['s','pill',150,30,'Start'],['a1','act',150,95,'vooruit 2'],['a2','act',150,160,'draai rechts'],['a3','act',150,225,'vooruit 1'],['e','pill',150,290,'Einde']],
+      edges:[['M150,48 L150,73'],['M150,115 L150,138'],['M150,180 L150,203'],['M150,245 L150,270']]},
+    steps:steps
+  };
+}
+function exHerhaling(){
+  const steps=[],car={x:1,y:1,d:1};
+  const add=function(node,block,line,text){steps.push({node:node,block:block,line:line,text:text,car:{x:car.x,y:car.y,d:car.d},light:null});};
+  add('s',-1,-1,'Het programma begint. De baan is een trap met drie gelijke treden.');
+  for(let i=0;i<3;i++){
+    add('d',0,0,'De vraag bij de herhaling: al 3 keer gedaan? Nee, pas '+i+' keer. Dus de computer gaat de herhaling in.');
+    car.x++;add('a1',1,1,'Ronde '+(i+1)+': vooruit 1.');
+    car.d=2;add('a2',2,2,'Ronde '+(i+1)+': draai rechts.');
+    car.y++;add('a3',3,3,'Ronde '+(i+1)+': vooruit 1, een trede omlaag.');
+    car.d=1;add('a4',4,4,'Ronde '+(i+1)+': draai links. Het voertuig kijkt weer naar rechts, klaar voor de volgende trede. De pijl loopt terug naar de vraag.');
+  }
+  add('d',0,0,'Al 3 keer gedaan? Ja. De computer verlaat de herhaling.');
+  add('e',-1,-1,'Klaar. Vier blokken in een herhaling doen het werk van twaalf losse blokken.');
+  return {
+    id:'herhaling',name:'Herhaling',intro:'Dezelfde vier opdrachten, drie keer achter elkaar. Let op de pijl die terugloopt.',
+    blocks:[['loop',0,'herhaal 3 keer'],['move',1,'vooruit 1 vakje'],['move',1,'draai rechts'],['move',1,'vooruit 1 vakje'],['move',1,'draai links']],
+    py:['for _ in range(3):','    vooruit(1)','    rechts()','    vooruit(1)','    links()'],
+    track:{w:6,h:6,road:[[1,1],[2,1],[2,2],[3,2],[3,3],[4,3],[4,4]],start:[1,1],fin:[4,4]},
+    flow:{h:470,nodes:[['s','pill',150,28,'Start'],['d','dia',150,100,'Al 3 keer gedaan?'],['a1','act',150,180,'vooruit 1'],['a2','act',150,240,'draai rechts'],['a3','act',150,300,'vooruit 1'],['a4','act',150,360,'draai links'],['e','pill',150,438,'Einde']],
+      edges:[['M150,46 L150,64'],['M150,134 L150,158','nee',164,146],['M150,200 L150,218'],['M150,260 L150,278'],['M150,320 L150,338'],['M150,380 L150,400 L30,400 L30,100 L78,100'],['M220,100 L276,100 L276,438 L207,438','ja',248,90]]},
+    steps:steps
+  };
+}
+function exKeuze(){
+  const steps=[],car={x:1,y:1,d:1};let t=0;
+  const red=function(){return t>=1&&t<=2;};
+  const add=function(node,block,line,text){steps.push({node:node,block:block,line:line,text:text,car:{x:car.x,y:car.y,d:car.d},light:red()?'red':'green'});};
+  add('s',-1,-1,'Het programma begint. Halverwege de baan staat een stoplicht.');
+  let guard=0;
+  while(car.x<5&&guard++<20){
+    add('d1',0,0,'Eerste vraag: sta ik al op de finish? Nee. Dus de herhaling gaat door.');
+    const atLight=car.x+1===3;
+    if(atLight&&red()){
+      add('d2',1,1,'Tweede vraag: is het licht voor mij groen? Nee, het is rood. De computer neemt het pad bij "anders".');
+      t++;add('a2',4,4,'wacht. Het voertuig blijft staan en de tijd loopt één tel door.');
+    }else{
+      add('d2',1,1,atLight?'Is het licht voor mij groen? Ja, het is groen geworden. De computer neemt het pad bij "dan".':'Is het licht voor mij groen? Er staat geen rood licht voor mij, dus ja.');
+      car.x++;t++;add('a1',2,2,'vooruit 1. Daarna loopt de pijl terug naar de eerste vraag.');
+    }
+  }
+  add('d1',0,0,'Sta ik al op de finish? Ja. De herhaling stopt.');
+  add('e',-1,-1,'Klaar. Het programma wist vooraf niet hoe lang het licht rood zou blijven, en toch kwam het veilig aan.');
+  return {
+    id:'keuze',name:'Keuze',intro:'Het programma kijkt steeds eerst naar het stoplicht en beslist dan pas wat het doet.',
+    blocks:[['loop',0,'zolang nog niet bij finish'],['logic',1,'als licht voor je is groen dan'],['move',2,'vooruit 1 vakje'],['logic',1,'anders'],['move',2,'wacht']],
+    py:['while not bij_finish():','    if licht_groen():','        vooruit(1)','    else:','        wacht()'],
+    track:{w:7,h:3,road:[[1,1],[2,1],[3,1],[4,1],[5,1]],start:[1,1],fin:[5,1],light:[3,1]},
+    flow:{h:470,nodes:[['s','pill',150,26,'Start'],['d1','dia',150,95,'Bij de finish?'],['d2','dia',150,195,'Licht groen?'],['a1','act',80,292,'vooruit 1'],['a2','act',220,292,'wacht'],['e','pill',150,438,'Einde']],
+      edges:[['M150,44 L150,59'],['M150,129 L150,159','nee',164,143],['M80,195 L80,270','ja',66,232],['M220,195 L220,270','nee',238,232],['M80,312 L80,356 L16,356 L16,95 L78,95'],['M220,312 L220,356 L82,356'],['M220,95 L284,95 L284,438 L207,438','ja',252,85]]},
+    steps:steps
+  };
+}
+const EX=[exReeks(),exHerhaling(),exKeuze()];
+let ex=EX[0],pi=0,playT=0;
+const blockLine={};   /* welke blokregel hoort bij welke blokindex in de lijst */
+
+function buildFlow(f){
+  const s=sv('svg',{viewBox:'0 0 300 '+f.h,class:'flow',role:'img','aria-label':'Stroomschema van dit programma'});
+  const defs=sv('defs',{});const mk=sv('marker',{id:'ah',viewBox:'0 0 10 10',refX:'9',refY:'5',markerWidth:'7',markerHeight:'7',orient:'auto-start-reverse'});
+  mk.append(sv('path',{d:'M0,0 L10,5 L0,10 z',class:'ah'}));defs.append(mk);s.append(defs);
+  for(const e of f.edges){
+    s.append(sv('path',{d:e[0],class:'edge','marker-end':'url(#ah)'}));
+    if(e[1])s.append(sv('text',{x:e[2],y:e[3],class:'lab'},e[1]));
+  }
+  for(const n of f.nodes){
+    const id=n[0],type=n[1],x=n[2],y=n[3];let shape;
+    if(type==='pill')shape=sv('rect',{x:x-57,y:y-18,width:114,height:36,rx:18});
+    else if(type==='act')shape=sv('rect',{x:x-57,y:y-20,width:114,height:40,rx:6});
+    else shape=sv('polygon',{points:(x-72)+','+y+' '+x+','+(y-34)+' '+(x+72)+','+y+' '+x+','+(y+34)});
+    shape.setAttribute('class','node');shape.dataset.n=id;s.append(shape);
+    s.append(sv('text',{x:x,y:y},n[4]));
+  }
+  return s;
+}
+function buildTrack(t){
+  const T=40,s=sv('svg',{viewBox:'0 0 '+t.w*T+' '+t.h*T,class:'trk',role:'img','aria-label':'De baan met het voertuig'});
+  s.append(sv('rect',{x:0,y:0,width:t.w*T,height:t.h*T,rx:8,class:'grass'}));
+  const set={};for(const r of t.road)set[r[0]+','+r[1]]=1;
+  for(const r of t.road)s.append(sv('rect',{x:r[0]*T-.5,y:r[1]*T-.5,width:T+1,height:T+1,class:'road'}));
+  for(const r of t.road){
+    if(set[(r[0]+1)+','+r[1]])s.append(sv('line',{x1:(r[0]+1)*T,y1:r[1]*T+6,x2:(r[0]+1)*T,y2:(r[1]+1)*T-6,class:'seam'}));
+    if(set[r[0]+','+(r[1]+1)])s.append(sv('line',{x1:r[0]*T+6,y1:(r[1]+1)*T,x2:(r[0]+1)*T-6,y2:(r[1]+1)*T,class:'seam'}));
+  }
+  for(let i=0;i<4;i++)for(let j=0;j<4;j++)s.append(sv('rect',{x:t.fin[0]*T+i*10,y:t.fin[1]*T+j*10,width:10,height:10,fill:(i+j)%2?'#14181D':'#F4F6F8'}));
+  if(t.light){
+    const lx=t.light[0]*T,ly=t.light[1]*T;
+    s.append(sv('rect',{x:lx+3,y:ly+3,width:T-6,height:T-6,fill:'none','stroke-width':3,id:'lightRing',stroke:'#34D17A'}));
+    s.append(sv('rect',{x:lx+4,y:ly-22,width:12,height:22,rx:3,fill:'#0F141A'}));
+    s.append(sv('circle',{cx:lx+10,cy:ly-16,r:3.6,id:'lampR',fill:'#4A2422'}));
+    s.append(sv('circle',{cx:lx+10,cy:ly-7,r:3.6,id:'lampG',fill:'#34D17A'}));
+  }
+  const car=sv('g',{class:'car',id:'pCar'});
+  car.append(sv('rect',{x:-12,y:-12,width:5,height:8,rx:1.5,fill:'#14181D'}),sv('rect',{x:7,y:-12,width:5,height:8,rx:1.5,fill:'#14181D'}),sv('rect',{x:-12,y:5,width:5,height:8,rx:1.5,fill:'#14181D'}),sv('rect',{x:7,y:5,width:5,height:8,rx:1.5,fill:'#14181D'}));
+  car.append(sv('rect',{x:-9,y:-16,width:18,height:32,rx:5,fill:'#E4572E'}),sv('rect',{x:-6,y:-9,width:12,height:7,rx:2,fill:'#CFE6F5'}));
+  s.append(car);
+  return s;
+}
+function loadExample(i){
+  ex=EX[i];pi=0;stopPlay();
+  document.querySelectorAll('#exPick button').forEach(function(b,k){b.setAttribute('aria-pressed',String(k===i));});
+  const bl=$('pBlocks');bl.textContent='';
+  ex.blocks.forEach(function(b,k){const d=el('div','blk '+b[0],b[2]);d.style.marginLeft=(b[1]*18)+'px';d.dataset.k=k;bl.append(d);});
+  const co=$('pCode');co.textContent='';
+  ex.py.forEach(function(l,k){const d=el('div','ln',l);d.dataset.k=k;co.append(d);});
+  const fl=$('pFlow');fl.textContent='';fl.append(buildFlow(ex.flow));
+  const tr=$('pTrack');tr.textContent='';tr.append(buildTrack(ex.track));
+  $('pIntro').textContent=ex.intro;
+  showStep();
+}
+function showStep(){
+  const s=ex.steps[pi];
+  document.querySelectorAll('#pBlocks .blk').forEach(function(d){d.classList.toggle('on',+d.dataset.k===s.block);});
+  document.querySelectorAll('#pCode .ln').forEach(function(d){d.classList.toggle('on',+d.dataset.k===s.line);});
+  document.querySelectorAll('#pFlow .node').forEach(function(n){n.classList.toggle('on',n.dataset.n===s.node);});
+  const car=$('pCar');if(car)car.style.transform='translate('+((s.car.x+.5)*40)+'px,'+((s.car.y+.5)*40)+'px) rotate('+(s.car.d*90)+'deg)';
+  const R=$('lampR'),G=$('lampG'),ring=$('lightRing');
+  if(R){const red=s.light==='red';R.setAttribute('fill',red?'#FF3B30':'#4A2422');G.setAttribute('fill',red?'#1F3A2A':'#34D17A');ring.setAttribute('stroke',red?'#FF3B30':'#34D17A');}
+  $('pSay').textContent=s.text;
+  $('pCount').textContent='Stap '+(pi+1)+' van '+ex.steps.length;
+  $('pPrev').disabled=pi===0;$('pNext').disabled=pi===ex.steps.length-1;
+}
+function stopPlay(){if(playT){clearInterval(playT);playT=0;}$('pPlay').textContent='Afspelen';}
+function initProgram(){
+  const pick=$('exPick');
+  EX.forEach(function(e,i){const b=el('button',null,e.name);b.type='button';b.addEventListener('click',function(){loadExample(i);});pick.append(b);});
+  $('pNext').addEventListener('click',function(){stopPlay();if(pi<ex.steps.length-1){pi++;showStep();}});
+  $('pPrev').addEventListener('click',function(){stopPlay();if(pi>0){pi--;showStep();}});
+  $('pReset').addEventListener('click',function(){stopPlay();pi=0;showStep();});
+  $('pPlay').addEventListener('click',function(){
+    if(playT){stopPlay();return;}
+    if(pi===ex.steps.length-1)pi=0;
+    showStep();$('pPlay').textContent='Pauze';
+    playT=setInterval(function(){if(pi<ex.steps.length-1){pi++;showStep();}else stopPlay();},1500);
+  });
+  loadExample(0);
+}
+
+/* =================== Deel 2: het netwerk =================== */
+const POS={phone:[105,62],screen:[105,160],others:[105,258],wifi:[330,160],net:[462,160],server:[600,160]};
+let mode='pi',ni=0,animToken=0;
+function nsteps(){
+  const pi=mode==='pi';
+  return [
+    {t:'Verbinden met de wifi',
+     say:pi?'Je telefoon meldt zich aan bij het wifi-netwerk van de Raspberry Pi. De Pi geeft je telefoon automatisch een eigen adres. Internet is hier niet bij nodig.':'Je telefoon meldt zich aan bij de wifi van school en krijgt automatisch een eigen adres op dat netwerk.',
+     msg:pi?'telefoon  ->  "Is er iemand die mij een adres kan geven?"\nPi        ->  "Jij bent vanaf nu 10.42.0.57"':'telefoon  ->  "Is er iemand die mij een adres kan geven?"\nschool    ->  "Jij bent vanaf nu 145.24.31.207"',
+     terms:['IP-adres','DHCP'],hot:['phone-wifi'],boxes:['phone','wifi'],anim:[[['phone','wifi']],[['wifi','phone']]]},
+    {t:'De pagina ophalen',
+     say:pi?'Je scant de QR-code. Je browser vraagt de server om de pagina, en de server stuurt de pagina terug: de opmaak, de tekst en het programma dat de blokken laat werken.':'Je scant de QR-code. Je browser zoekt eerst via DNS op welk IP-adres bij de naam hoort. Daarna vraagt hij de pagina op, versleuteld, zodat niemand onderweg kan meelezen.',
+     msg:pi?'GET / HTTP/1.1\nHost: 10.42.0.1\n\nHTTP/1.1 200 OK\nContent-Type: text/html\n(de pagina, ongeveer 85 kB)':'DNS:  blokkenrace.onrender.com  ->  een IP-adres\n\nGET / HTTP/1.1   (versleuteld met HTTPS)\nHost: blokkenrace.onrender.com\n\nHTTP/1.1 200 OK\n(de pagina, ongeveer 85 kB)',
+     terms:pi?['HTTP','Poort','Client en server']:['DNS','HTTPS','Client en server'],hot:['phone-wifi','wifi-server'],boxes:['phone','server'],anim:[[['phone','wifi','server']],[['server','wifi','phone']]]},
+    {t:'Een vaste lijn openen',
+     say:'Een gewone pagina haal je één keer op en dan is het contact voorbij. Voor een race is dat te traag. Daarom opent de pagina een WebSocket: een lijn die open blijft en waarover beide kanten op elk moment iets kunnen sturen. De server antwoordt met de stand van de race.',
+     msg:'{"type":"hello","pid":"k3x9q2mfa81bz0wd"}\n\n{"type":"init",\n "state":{"phase":"lobby","track":1},\n "players":{ ...iedereen die al meedoet... }}',
+     terms:['WebSocket','JSON'],hot:['phone-wifi','wifi-server','screen-wifi','others-wifi'],boxes:['phone','screen','others','server'],anim:[[['phone','wifi','server'],['screen','wifi','server'],['others','wifi','server']],[['server','wifi','phone'],['server','wifi','screen'],['server','wifi','others']]]},
+    {t:'Jij drukt op Uitvoeren',
+     say:'Je telefoon rekent zelf uit waar je voertuig uitkomt. Daarna stuurt hij één klein bericht naar de server: waar je begon, welke blokken je gebruikte en waar je eindigde. Er gaat geen filmpje over de lijn, alleen deze paar regels tekst.',
+     msg:'{"type":"player","doc":{\n  "name":"Bliksem","veh":"robot","seq":3,\n  "from":{"x":1,"y":1,"d":1},\n  "prog":[{"t":"fwd","n":3},{"t":"right"},{"t":"fwd","n":2}],\n  "to":{"x":4,"y":3,"d":2},\n  "fin":false}}',
+     terms:['JSON','WebSocket'],hot:['phone-wifi','wifi-server'],boxes:['phone','server'],anim:[[['phone','wifi','server']]]},
+    {t:'De server deelt het uit',
+     say:'De server bewaart jouw laatste zet en stuurt hetzelfde bericht door naar elk apparaat dat verbonden is: het grote scherm en alle andere telefoons. Dat heet uitzenden naar iedereen.',
+     msg:'server  ->  groot scherm   {"type":"player","id":"k3x9...","doc":{...}}\nserver  ->  telefoon 2     (hetzelfde bericht)\nserver  ->  telefoon 3     (hetzelfde bericht)\n...',
+     terms:['Client en server'],hot:['wifi-server','screen-wifi','others-wifi','phone-wifi'],boxes:['server','screen','others'],anim:[[['server','wifi']],[['wifi','screen'],['wifi','others'],['wifi','phone']]]},
+    {t:'Het grote scherm speelt het af',
+     say:'Het grote scherm krijgt geen posities per seconde, maar jouw blokken. Het voert die uit met precies dezelfde regels als jouw telefoon. Omdat de regels gelijk zijn, is de uitkomst gelijk, en ziet de klas jouw voertuig dezelfde route rijden.',
+     msg:'ontvangen:  from (1,1)  prog [vooruit 3, rechts, vooruit 2]\n\nhet scherm voert uit:\n  vooruit 3   ->  (4,1)\n  rechts      ->  kijkt omlaag\n  vooruit 2   ->  (4,3)   klopt met "to"',
+     terms:['Client en server'],hot:['screen-wifi'],boxes:['screen'],anim:[]},
+    {t:'De docent geeft het startsein',
+     say:'De docent klikt op Start. De server stuurt iedereen hetzelfde bericht met de baan en het tijdstip van de start, zodat alle klokken gelijk lopen. Bij een willekeurige baan stuurt de server geen tekening mee, maar één getal. Elk apparaat bouwt uit dat getal dezelfde baan.',
+     msg:'{"type":"state","state":{\n  "phase":"racing",\n  "track":2,"rnd":true,\n  "seed":1882031177,\n  "startedAt":1796148300000}}',
+     terms:['JSON','WebSocket'],hot:['screen-wifi','wifi-server','phone-wifi','others-wifi'],boxes:['screen','server','phone','others'],anim:[[['screen','wifi','server']],[['server','wifi','phone'],['server','wifi','screen'],['server','wifi','others']]]}
+  ];
+}
+function glyph(g,kind,x,y){
+  if(kind==='phone'){g.append(sv('rect',{x:x-9,y:y-16,width:18,height:32,rx:4,class:'glyph'}),sv('line',{x1:x-3,y1:y+11,x2:x+3,y2:y+11,class:'glyph'}));}
+  else if(kind==='screen'){g.append(sv('rect',{x:x-20,y:y-14,width:40,height:25,rx:3,class:'glyph'}),sv('line',{x1:x,y1:y+11,x2:x,y2:y+17,class:'glyph'}),sv('line',{x1:x-9,y1:y+17,x2:x+9,y2:y+17,class:'glyph'}));}
+  else if(kind==='wifi'){g.append(sv('path',{d:'M'+(x-16)+','+(y-4)+' Q'+x+','+(y-20)+' '+(x+16)+','+(y-4),class:'glyph'}),sv('path',{d:'M'+(x-9)+','+(y+3)+' Q'+x+','+(y-7)+' '+(x+9)+','+(y+3),class:'glyph'}),sv('circle',{cx:x,cy:y+10,r:2.5,class:'glyph'}));}
+  else if(kind==='server'){for(let i=0;i<3;i++){g.append(sv('rect',{x:x-18,y:y-17+i*12,width:36,height:9,rx:2,class:'glyph'}),sv('circle',{cx:x-12,cy:y-12.5+i*12,r:1.2,class:'glyph'}));}}
+  else if(kind==='net'){g.append(sv('path',{d:'M'+(x-18)+','+(y+8)+' a9,9 0 0 1 2,-17 a12,12 0 0 1 23,-3 a10,10 0 0 1 9,20 z',class:'glyph'}));}
+}
+function buildNet(){
+  const pi=mode==='pi',host=$('nDiagram');host.textContent='';
+  const s=sv('svg',{viewBox:'0 0 700 320',class:'net',role:'img','aria-label':'Schema van de apparaten in de race en de verbindingen ertussen'});
+  const wire=function(a,b,key){const A=POS[a],B=POS[b];const w=sv('line',{x1:A[0],y1:A[1],x2:B[0],y2:B[1],class:'wire'});w.dataset.w=key;s.append(w);};
+  wire('phone','wifi','phone-wifi');wire('screen','wifi','screen-wifi');wire('others','wifi','others-wifi');wire('wifi','server','wifi-server');
+  if(pi){s.append(sv('rect',{x:262,y:92,width:412,height:150,rx:14,class:'encl'}));const t=sv('text',{x:468,y:112},'Eén Raspberry Pi doet beide taken');s.append(t);}
+  const node=function(key,kind,l1,l2,w){
+    const P=POS[key],hw=(w||118)/2;
+    const b=sv('rect',{x:P[0]-hw,y:P[1]-40,width:hw*2,height:80,rx:10,class:'box'});b.dataset.b=key;s.append(b);
+    glyph(s,kind,P[0],P[1]-14);
+    s.append(sv('text',{x:P[0],y:P[1]+20},l1));if(l2)s.append(sv('text',{x:P[0],y:P[1]+34,class:'sub'},l2));
+  };
+  node('phone','phone','Jouw telefoon',pi?'10.42.0.57':'client',150);
+  node('screen','screen','Groot scherm',pi?'10.42.0.12':'client',150);
+  node('others','phone','Andere telefoons','clients',150);
+  node('wifi','wifi',pi?'Wifi-hotspot':'Wifi van school',pi?'deelt adressen uit':'toegang tot internet');
+  if(!pi)node('net','net','Internet','veel tussenstations',104);
+  node('server','server','Raceserver',pi?'10.42.0.1, poort 80':'datacenter, poort 443');
+  s.append(sv('g',{id:'pkts'}));
+  host.append(s);
+}
+function route(r){ /* in de cloud loopt de lijn tussen wifi en server via internet; de tekening houdt een rechte lijn */
+  return r.map(function(k){return POS[k];});
+}
+function playNet(){
+  const st=nsteps()[ni],token=++animToken,layer=$('pkts');if(!layer)return;layer.textContent='';
+  if(reduced||!st.anim.length)return;
+  let stage=0;
+  const runStage=function(){
+    if(token!==animToken||stage>=st.anim.length)return;
+    const routes=st.anim[stage].map(route),dots=routes.map(function(pts){const c=sv('circle',{r:8,class:'pkt',cx:pts[0][0],cy:pts[0][1]});layer.append(c);return c;});
+    const t0=performance.now(),segMs=650;
+    const frame=function(now){
+      if(token!==animToken)return;
+      let busy=false;
+      routes.forEach(function(pts,i){
+        const total=(pts.length-1)*segMs,t=Math.max(0,Math.min(total,now-t0));if(t<total)busy=true;
+        const k=Math.min(pts.length-2,Math.floor(t/segMs)),f=Math.min(1,(t-k*segMs)/segMs);
+        dots[i].setAttribute('cx',pts[k][0]+(pts[k+1][0]-pts[k][0])*f);dots[i].setAttribute('cy',pts[k][1]+(pts[k+1][1]-pts[k][1])*f);
+      });
+      if(busy)requestAnimationFrame(frame);
+      else{dots.forEach(function(d){d.remove();});stage++;setTimeout(runStage,180);}
+    };
+    requestAnimationFrame(frame);
+  };
+  runStage();
+}
+function showNet(play){
+  const steps=nsteps(),st=steps[ni];
+  document.querySelectorAll('#nSteps button').forEach(function(b,i){if(i===ni)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current');b.lastChild.textContent=steps[i].t;});
+  document.querySelectorAll('#nDiagram .wire').forEach(function(w){w.classList.toggle('hot',st.hot.indexOf(w.dataset.w)>=0);});
+  document.querySelectorAll('#nDiagram .box').forEach(function(b){b.classList.toggle('hot',st.boxes.indexOf(b.dataset.b)>=0);});
+  $('nSay').textContent=st.say;$('nMsg').textContent=st.msg;
+  const tm=$('nTerms');tm.textContent='';st.terms.forEach(function(t){tm.append(el('span','term',t));});
+  $('nPlay').disabled=reduced||!st.anim.length;
+  if(play)playNet();else{animToken++;const l=$('pkts');if(l)l.textContent='';}
+}
+function initNet(){
+  const list=$('nSteps');
+  nsteps().forEach(function(s,i){const li=el('li'),b=el('button');b.type='button';b.append(document.createTextNode(s.t));b.addEventListener('click',function(){ni=i;showNet(true);});li.append(b);list.append(li);});
+  document.querySelectorAll('#modePick button').forEach(function(b){b.addEventListener('click',function(){
+    mode=b.dataset.m;document.querySelectorAll('#modePick button').forEach(function(x){x.setAttribute('aria-pressed',String(x===b));});
+    buildNet();showNet(true);
+  });});
+  $('nPlay').addEventListener('click',playNet);
+  buildNet();showNet(false);
+}
+
+/* =================== Deel 3: rollen =================== */
+const ROLES=[
+  {n:'Software Engineering',l:['l2','Alles met code'],d:'Je bedenkt en bouwt de software, en je test of ze doet wat ze moet doen.',
+   w:['Het hart van de race is een stukje code van ongeveer zestig regels dat jouw reeks stap voor stap uitvoert. Dat is wat je in deel 1 zag.','Duizenden willekeurige banen zijn automatisch getest op oplosbaarheid. Een test met meerdere rijders liet zien dat de eerste reeks van elke rijder niet werd afgespeeld op het grote scherm. Die fout is daarna hersteld.'],
+   q:'Hoe zou jij een blok "achteruit" toevoegen? Wat moet er dan veranderen, en hoe test je of het goed werkt?'},
+  {n:'Security & Cloud',l:['l3','Alles met netwerk'],d:'Je zorgt dat apparaten elkaar veilig kunnen bereiken en dat de server blijft draaien, in de klas of in de cloud.',
+   w:['Dezelfde race draait op een Raspberry Pi met een eigen wifi-hotspot en op een server in de cloud. Bij een volle klas is de wifi van de Pi de zwakste schakel.','De server controleert de zetten nu niet opnieuw. Wie handig is met de hulpmiddelen in de browser, kan een bericht sturen waarin zijn voertuig al op de finish staat.'],
+   q:'Hoe zorg jij dat valsspelen niet meer kan? Waar hoort die controle: op de telefoon of op de server?'},
+  {n:'Human Computer Interaction',l:['l1','Alles met interface en interactie'],d:'Je ontwerpt hoe mensen met techniek omgaan, en je onderzoekt of het voor hen echt werkt.',
+   w:['De baan blijft bovenaan staan terwijl je bouwt, de knop Uitvoeren is altijd bereikbaar en de plek voor het volgende blok is groen. Dat zijn keuzes die zijn gemaakt na feedback van een gebruiker.','Op een telefoon sleep je een blok aan de greep met de puntjes. Zonder die greep zou elke veeg over het scherm een blok verplaatsen in plaats van de pagina te schuiven.'],
+   q:'Wat vond jij onhandig tijdens het rijden? Hoe zou je bij je klasgenoten onderzoeken of zij dat ook vinden?'},
+  {n:'Data Engineering',l:['l4','Alles met data'],d:'Je verzamelt, bewaart en ontsluit gegevens, zodat anderen er iets mee kunnen.',
+   w:['Elke reeks, elke fout en elke finishtijd komt als bericht bij de server langs. Dat zag je in deel 2.','De server onthoudt nu alleen de laatste zet van elke rijder, en na een herstart is alles weg. Er wordt dus nog niets bewaard om van te leren.'],
+   q:'Welke gegevens zou jij bewaren om te zien welke baan het moeilijkst is? En wat mag je van studenten eigenlijk opslaan?'}
+];
+function initRoles(){
+  const host=$('roles');
+  ROLES.forEach(function(r){
+    const c=el('article','panel role');
+    const lay=el('span','layer '+r.l[0],r.l[1]);lay.style.width='fit-content';
+    const ul=el('ul');r.w.forEach(function(t){ul.append(el('li',null,t));});
+    c.append(lay,el('h3',null,r.n),el('p',null,r.d),el('span','where','In de Blokkenrace'),ul,el('p','q',r.q));
+    host.append(c);
+  });
+}
+initProgram();initNet();initRoles();
+})();
+</script>
+</body>
+</html>
